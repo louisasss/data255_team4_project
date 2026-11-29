@@ -41,3 +41,18 @@ Defined in `src/experiment_grid.py`.
 - Column names match `results/baseline_val.csv` where they overlap, so
   `src/compare_results.py` can read both.
 - Results from stub or smoke-test runs are never written to `results/`.
+
+## Curves
+
+One CSV per run, written by `src/runner.py` (`write_curves`) to `results/curves/<run_id>.csv`, one row per epoch.
+
+| Column | Type | Description |
+|---|---|---|
+| run_id | str | Same run_id as the run's result row |
+| epoch | int | Epoch (0-indexed) |
+| train_loss | float | Average training cross-entropy over the epoch |
+| train_acc | float | Training accuracy over the epoch |
+| val_loss | float | Validation cross-entropy at the end of the epoch |
+| val_acc | float | Validation accuracy at the end of the epoch |
+
+**Note:** `train_loss` and `train_acc` are averaged over augmented batches while the weights are still updating, so they are not directly comparable to `val_loss` and `val_acc`, which are measured on unaugmented validation data at the end of each epoch.
