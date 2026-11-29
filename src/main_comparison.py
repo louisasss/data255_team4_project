@@ -14,13 +14,6 @@ def channels_for(bands):
         return 13
     raise ValueError(f"Unsupported band setting: {bands}")
 
-def channels_for(bands):
-    if bands == "rgb":
-        return 3
-    if bands == "all":
-        return 13
-    raise ValueError(f"Unsupported band setting: {bands}")
-
 def prepare_run(config, dataset_loader=None, model_builder=None):
     # Build one run's datasets and model; the caller still owns training.
     set_seed(config.seed)
