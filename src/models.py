@@ -2,6 +2,8 @@ import torch
 import torch.nn as nn
 from torchvision.models import resnet18, ResNet18_Weights
 from src.data import RGB_IDX
+from torchgeo.models import ResNet18_Weights as GeoResNet18_Weights
+from torchgeo.models import resnet18 as geo_resnet18
 
 NUM_CLASSES = 10
 INIT_STRATEGIES = ["random_new", "mean_rgb_rescaled", "learned_1x1"]
@@ -12,6 +14,13 @@ def load_resnet18(pretrained):
     else:
         model = resnet18(weights=None)
     model.fc = nn.Linear(model.fc.in_features, NUM_CLASSES)
+    return model
+
+def load_ssl4eo_resnet18():
+    # ResNet-18 pretrained with MoCo on SSL4EO-S12, all 13 Sentinel-2 bands.
+    # Expects inputs scaled by 1/10,000 in SSL4EO band order, not our z-scores.
+    model = geo_resnet18(weights=GeoResNet18_Weights.SENTINEL2_ALL_MOCO) #torchGeo builder, creates 13-channel ResNet-18 and loads SSL4EO weights
+    model.reset_classifier(NUM_CLASSES) #replace final layer with new 10-class one
     return model
 
 def make_13_band_conv(old_conv, init_strategy):
@@ -68,7 +77,15 @@ def build_model(in_channels, init_strategy=None, pretrained=True):
     if in_channels not in (3, 4, 13):
         raise ValueError(f"in_channels must be 3, 4 or 13, got {in_channels}")
 
-    model = load_resnet18(pretrained)
+    # SSL4EO: first layer already pretrained on all 13 bands, so no init strategy
+    if pretrained == "ssl4eo":
+        if in_channels != 13:
+            raise ValueError("ssl4eo weights need in_channels=13") #ssl4eo weights only exist for 13 bands
+        if init_strategy is not None:
+            raise ValueError("init_strategy does not apply to ssl4eo weights") #init strategiers are about adapting RBG first layer (ssl4eo doesn't need)
+        return load_ssl4eo_resnet18()
+
+    model = load_resnet18(pretrained) #run after SSL4EO check to avoid quietly loading ImageNet weights
 
     #rgb: the pretrained model already takes 3 channels
     if in_channels == 3:

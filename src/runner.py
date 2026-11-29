@@ -173,6 +173,8 @@ def train_and_evaluate(model, train_data, val_data, config, train_cfg=None, chec
         "budget": config.budget,
         "seed": config.seed,
         "eval_split": config.eval_split,
+        "init_strategy": getattr(config, "init_strategy", "mean_rgb_rescaled"),
+        "pretrained": getattr(config, "pretrained", "imagenet"),
         "best_val_epoch": best_epoch,
         **best_metrics, #unpacks dictionary into CSV row
         "train_time_s": train_time,

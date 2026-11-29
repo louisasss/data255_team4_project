@@ -19,6 +19,8 @@ Defined in `src/experiment_grid.py`.
 | budget | int / empty | Images per class (10, 50, 250); empty = full training set |
 | seed | int | Seed for both subset selection and training (1, 2, 3) |
 | eval_split | str | Split the metrics are computed on; `val` until Week 6 |
+| init_strategy | str | First-layer init for 4/13-band ImageNet models (`random_new`, `mean_rgb_rescaled`, `learned_1x1`); defaults to `mean_rgb_rescaled` if the config doesn't set it. Not applicable for rgb or ssl4eo |
+| pretrained | str | Weights source: `imagenet` or `ssl4eo`; defaults to `imagenet` if the config doesn't set it |
 | best_val_epoch | int | Epoch (0-indexed) with the highest validation accuracy; ties keep the earlier epoch |
 | accuracy | float | Overall accuracy at best_val_epoch (primary metric) |
 | macro_f1 | float | Macro-averaged F1 at best_val_epoch |
