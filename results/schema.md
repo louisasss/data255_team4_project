@@ -4,10 +4,11 @@ One CSV per run, written by `src/runner.py` to `results/runs/<run_id>.csv` (one 
 
 ## run_id format
 
-`{bands}_b{budget}_s{seed}`, e.g. `rgb_b10_s1`, `all_b250_s3`.
-Defined in `src/experiment_grid.py`. 
+`{bands}_{tag}_b{budget}_s{seed}`, where tag is the init strategy (4/13-band ImageNet), the preset (SSL4EO), or omitted (RGB). 
 
-**Note:** this does not yet include the init strategy or pretraining source, so ablation and SSL4EO runs would collide with main-comparison runs. Pending a team decision.
+Examples: `rgb_b10_s1`, `all_mean_rgb_rescaled_b10_s1`, `all_ssl4eo_zscore_b10_s1`. `budget` is `full` for the full training set. 
+
+Defined in `src/experiment_grid.py`.
 
 ## Columns
 
@@ -19,8 +20,9 @@ Defined in `src/experiment_grid.py`.
 | budget | int / empty | Images per class (10, 50, 250); empty = full training set |
 | seed | int | Seed for both subset selection and training (1, 2, 3) |
 | eval_split | str | Split the metrics are computed on; `val` until Week 6 |
-| init_strategy | str | First-layer init for 4/13-band ImageNet models (`random_new`, `mean_rgb_rescaled`, `learned_1x1`); defaults to `mean_rgb_rescaled` if the config doesn't set it. Not applicable for rgb or ssl4eo |
-| pretrained | str | Weights source: `imagenet` or `ssl4eo`; defaults to `imagenet` if the config doesn't set it |
+| pretrained | str | Weights source: `imagenet` or `ssl4eo` |
+| init_strategy | str / empty | First-layer init for 4/13-band ImageNet runs (`random_new`, `mean_rgb_rescaled`, `learned_1x1`); empty for rgb and ssl4eo |
+| preset | str | `get_dataset` preset: `default`, `ssl4eo_zscore`, or `ssl4eo_div10k` |
 | best_val_epoch | int | Epoch (0-indexed) with the highest validation accuracy; ties keep the earlier epoch |
 | accuracy | float | Overall accuracy at best_val_epoch (primary metric) |
 | macro_f1 | float | Macro-averaged F1 at best_val_epoch |
