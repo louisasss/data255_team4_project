@@ -26,6 +26,10 @@ RGB_IDX = [3, 2, 1]
 NIR_IDX = 7
 RGB_NIR_IDX = RGB_IDX + [NIR_IDX]
 
+# SSL4EO-S12 uses spectral order (B8A after B08); EuroSAT stores B8A last
+SSL4EO_BAND_ORDER = [0, 1, 2, 3, 4, 5, 6, 7, 12, 8, 9, 10, 11]
+PRESETS = ("default", "ssl4eo_zscore", "ssl4eo_div10k")
+
 def select_bands(image, bands="rgb"):
     if bands == "rgb":
         return image[RGB_IDX]
@@ -77,9 +81,10 @@ def save_normalization_stats(mean, std, path="artifacts/normalization.json"):
 
 class EuroSATProcessed(Dataset):
     # Select bands and normalize EuroSAT images
-    def __init__(self, dataset, bands, mean, std):
+    def __init__(self, dataset, bands, mean, std, preset="default"):
         self.dataset = dataset
         self.bands = bands
+        self.preset = preset
 
         self.mean = torch.tensor(mean, dtype=torch.float32)
         self.std = torch.tensor(std, dtype=torch.float32)
@@ -96,23 +101,31 @@ class EuroSATProcessed(Dataset):
         # Select RGB or all 13 bands
         image = select_bands(image, self.bands)
 
-        # Select the matching normalization statistics
-        if self.bands == "rgb":
-            mean = self.mean[RGB_IDX]
-            std = self.std[RGB_IDX]
-        elif self.bands == "rgb_nir":
-            mean = self.mean[RGB_NIR_IDX]
-            std = self.std[RGB_NIR_IDX]
+        if self.preset == "ssl4eo_div10k":
+            # normalize image by /10000 instead of z-score
+            # ssl4eo, scale raw reflectant values
+            image = image / 10000
         else:
-            mean = self.mean
-            std = self.std
+            # Select the matching normalization statistics
+            if self.bands == "rgb":
+                mean = self.mean[RGB_IDX]
+                std = self.std[RGB_IDX]
+            elif self.bands == "rgb_nir":
+                mean = self.mean[RGB_NIR_IDX]
+                std = self.std[RGB_NIR_IDX]
+            else:
+                mean = self.mean
+                std = self.std
+            # Normalize the image
+            image = (image - mean[:, None, None]) / std[:, None, None]
 
-        # Normalize the image
-        image = (image - mean[:, None, None]) / std[:, None, None]
+        # SSL4EO presets: reorder band to match pretrained first layer after normalization
+        if self.preset != "default":
+            image = image[SSL4EO_BAND_ORDER]
         return image, label
 
 
-def get_dataset(split, bands, budget=None, seed=1):
+def get_dataset(split, bands, budget=None, seed=1, preset="default"):
     # Return a normalized EuroSAT dataset
 
     if split not in ("train", "val", "test"):
@@ -120,6 +133,12 @@ def get_dataset(split, bands, budget=None, seed=1):
 
     if split != "train" and budget is not None:
         raise ValueError("Label budgets can only be used with training data")
+
+    if preset not in PRESETS:
+        raise ValueError(f"preset must be one of {PRESETS}, got {preset}")
+
+    if preset != "default" and bands != "all":
+        raise ValueError("SSL4EO present require bands='all'")
 
     dataset = load_eurosat(split=split)
 
@@ -139,7 +158,8 @@ def get_dataset(split, bands, budget=None, seed=1):
         dataset=dataset,
         bands=bands,
         mean=stats["mean"],
-        std=stats["std"]
+        std=stats["std"],
+        preset=preset,
     )
 
 if __name__ == "__main__":
