@@ -1,6 +1,5 @@
 #Adapter for connecting the experiment grid to the shared training runner.
 from src.experiment_grid import ExperimentConfig
-from src.experiment_grid import ExperimentConfig
 from src.runner import set_seed
 
 PRETRAINED_ARG = {"imagenet": True, "ssl4eo": "ssl4eo"}
