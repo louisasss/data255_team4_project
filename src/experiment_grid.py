@@ -7,6 +7,7 @@
 #("all", 10, 1, pretrained="ssl4eo", preset="ssl4eo_zscore") ->	all_ssl4eo_zscore_b10_s1
 
 from dataclasses import asdict, dataclass
+from src.data import PRESETS
 
 BANDS = ("rgb", "all")
 BUDGETS = (10, 50, 250)
@@ -31,8 +32,8 @@ class ExperimentConfig:
                 raise ValueError("ssl4eo runs need bands='all'")
             if self.init_strategy is not None:
                 raise ValueError("init_strategy does not apply to ssl4eo runs")
-            if not self.pretrained.startswith("ssl4eo"):
-                raise ValueError("ssl4eo runs need an ssl4eo_* preset")
+            if self.preset == "default" or self.preset not in PRESETS:
+                raise ValueError(f"ssl4eo runs need an ssl4eo_* preset, got {self.preset}")
         else:
             if self.preset != "default":
                 raise ValueError("imagenet runs use preset='default'")
