@@ -66,21 +66,21 @@ def plot(dataset, chosen, y_true, r, n, a, out_path="results/figures/error_galle
     stretch = lambda x, b: np.clip((x - rng_[b][0]) / (rng_[b][1] - rng_[b][0] + 1e-8), 0, 1)
 
     k = len(chosen)
-    fig, axes = plt.subplots(2, k, figsize=(2.0 * k, 5.2))
+    fig, axes = plt.subplots(2, k, figsize=(1.6 * k, 4.7))
     for col, ((title, i), img) in enumerate(zip(chosen, imgs)):
         t = y_true[i]
         axes[0, col].imshow(np.stack([stretch(img[b], b) for b in RGB_IDX], axis=-1))
         axes[1, col].imshow(stretch(img[NIR_IDX], NIR_IDX), cmap="gray")
-        axes[0, col].set_title(f"{title}\nTrue: {short(CLASSES[t])}", fontsize=8)
+        axes[0, col].set_title(f"{title}\nTrue: {short(CLASSES[t])}", fontsize=11)
         axes[1, col].set_xlabel(f"RGB: {mark(r[i], t)}\n+NIR: {mark(n[i], t)}\nAll 13: {mark(a[i], t)}\nval #{i}",
-                                fontsize=7.5)
+                                fontsize=10)
         for row in range(2):
             axes[row, col].set_xticks([])
             axes[row, col].set_yticks([])
-    axes[0, 0].set_ylabel("RGB", fontsize=9)
-    axes[1, 0].set_ylabel("NIR (B8)", fontsize=9)
+    axes[0, 0].set_ylabel("RGB", fontsize=11)
+    axes[1, 0].set_ylabel("NIR (B8)", fontsize=11)
     fig.suptitle("Reference baseline (logistic regression, 50 images/class, seed 1): "
-                 "predictions on validation images", x=0.01, ha="left", fontsize=10)
+                 "predictions on validation images", x=0.01, ha="left", fontsize=12)
     fig.tight_layout(rect=[0, 0, 1, 0.95])
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
