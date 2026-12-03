@@ -66,7 +66,7 @@ def augment(images: torch.Tensor) -> torch.Tensor:
 def train_one_epoch(model, loader, optimizer, loss_fn, device) -> float:
     """train epoch on every batch"""
     model.train() #switch ResNet layers' behavior to training mode
-    total_loss, seen = 0.0, 0 #set up running totals to compute avg loss
+    total_loss, seen, correct = 0.0, 0, 0 #set up running totals to compute avg loss
 
     for images, labels in loader: #go through DataLoader one batch at a time to give shape (images = (64, 13, 64, 64) and labels = (64, ))
         images = augment(images).to(device) #flip batch first, then move to GPU (only augment training data)
@@ -82,7 +82,8 @@ def train_one_epoch(model, loader, optimizer, loss_fn, device) -> float:
 
         total_loss += loss.item() * labels.size(0) #multiply loss by batch size for total loss of that batch (compensates for uneven batch sizes)
         seen += labels.size(0) #counts how many images processed so far by this epoch
-    return total_loss / seen #return avg loss per image across this epoch
+        correct += (outputs.argmax(dim=1) == labels).sum().item()
+    return total_loss / seen, correct / seen #return avg loss per image across this epoch
 
 
 @torch.no_grad() #decorator, turns off gradient tracking for function
@@ -150,9 +151,18 @@ def train_and_evaluate(model, train_data, val_data, config, train_cfg=None, chec
     best_acc, best_epoch, best_metrics = -1.0, -1, None #set up variables to store current best values
     start = time.perf_counter() #record training start time
 
+    history = []
     for epoch in range(train_cfg["max_epochs"]): #loop through epochs
-        train_loss = train_one_epoch(model, train_loader, optimizer, loss_fn, device) #train 
+        train_loss, train_acc = train_one_epoch(model, train_loader, optimizer, loss_fn, device) #train loss and accuracy
         val = evaluate(model, val_loader, loss_fn, device) #validation
+        history.append({
+            "run_id": config.run_id,
+            "epoch": epoch,
+            "train_loss": train_loss,
+            "train_acc": train_acc,
+            "val_loss": val["loss"],
+            "val_acc": val["accuracy"],
+        })
         print(f"{config.run_id} epoch {epoch}: train_loss {train_loss:.4f} "
               f"val loss {val['loss']:.4f} val_acc {val['accuracy']:.4f}")
 
@@ -166,15 +176,16 @@ def train_and_evaluate(model, train_data, val_data, config, train_cfg=None, chec
     best_metrics.pop("confusion_matrix") #remove confusion matrix (array, can't go in CSV row)
     best_metrics["val_loss"] = best_metrics.pop("loss") #rename 'loss' for clarity
 
-    return {
+    row = {
         "run_id": config.run_id,
         "model": "resnet18", #hard-coded for now, change once ExperimentConfig is updated.
         "bands": config.bands,
         "budget": config.budget,
         "seed": config.seed,
         "eval_split": config.eval_split,
-        "init_strategy": getattr(config, "init_strategy", "mean_rgb_rescaled"),
         "pretrained": getattr(config, "pretrained", "imagenet"),
+        "init_strategy": getattr(config, "init_strategy", None) or "",
+        "preset": getattr(config, "preset", "default"),
         "best_val_epoch": best_epoch,
         **best_metrics, #unpacks dictionary into CSV row
         "train_time_s": train_time,
@@ -182,6 +193,7 @@ def train_and_evaluate(model, train_data, val_data, config, train_cfg=None, chec
         "device": device,
         "checkpoint": str(checkpoint_path)
     }
+    return row, history
 
 def write_row(row: dict, path) -> None:
     """Save row to CSV"""
@@ -193,8 +205,18 @@ def write_row(row: dict, path) -> None:
         writer.writeheader() #write column header row
         writer.writerow(row) #write values
 
+def write_curves(history: list, path) -> None:
+    """Save per-epoch curves to CSV, one row per epoch"""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(history[0].keys()))
+        writer.writeheader()
+        writer.writerows(history)
+
 
 if __name__ == "__main__":
+    import math
     from src.data import get_stub_dataset
     from src.experiment_grid import ExperimentConfig
     from src.main_comparison import prepare_run
@@ -210,12 +232,17 @@ if __name__ == "__main__":
     # 2. end-to-end run on stub data, 2 epochs
     model = prepare_run(config, dataset_loader=no_data)["model"]
     train_cfg = {**load_train_config(), "max_epochs": 2}
-    row = train_and_evaluate(model, get_stub_dataset(100, 3), get_stub_dataset(50, 3),
+    row, history = train_and_evaluate(model, get_stub_dataset(100, 3), get_stub_dataset(50, 3),
                              config, train_cfg=train_cfg, checkpoint_dir="checkpoints/smoke")
 
     # 3. the row has the columns compare_results.py needs
     required = {"model", "bands", "budget", "seed", "accuracy", "macro_f1"}
     assert required <= set(row), f"missing columns: {required - set(row)}"
 
+    # 4. one history entry per epoch, all values finite
+    assert len(history) == 2, f"expected 2 epochs, got {len(history)}"
+    for h in history:
+        for k in ("train_loss", "train_acc", "val_loss", "val_acc"):
+            assert math.isfinite(h[k]), f"{k} is not finite at epoch {h['epoch']}"
     print("runner smoke test passed")
 
