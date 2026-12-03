@@ -1,11 +1,14 @@
 #Adapter for connecting the experiment grid to the shared training runner.
 from src.experiment_grid import ExperimentConfig
-from src.experiment_grid import ExperimentConfig
 from src.runner import set_seed
+
+PRETRAINED_ARG = {"imagenet": True, "ssl4eo": "ssl4eo"}
 
 def channels_for(bands):
     if bands == "rgb":
         return 3
+    if bands == "rgb_nir":
+        return 4
     if bands == "all":
         return 13
     raise ValueError(f"Unsupported band setting: {bands}")
@@ -20,12 +23,13 @@ def prepare_run(config, dataset_loader=None, model_builder=None):
         from src.models import build_model
         model_builder = build_model
 
-    train_data = dataset_loader("train", config.bands, config.budget, config.seed)
-    val_data = dataset_loader(config.eval_split, config.bands)
+    train_data = dataset_loader("train", config.bands, config.budget, config.seed,
+                                preset=config.preset)
+    val_data = dataset_loader(config.eval_split, config.bands, preset=config.preset)
     model = model_builder(
         in_channels=channels_for(config.bands),
-        init_strategy="mean_rgb_rescaled",
-        pretrained=True,
+        init_strategy=config.init_strategy,
+        pretrained=PRETRAINED_ARG[config.pretrained],
     )
     return {
         "run_id": config.run_id,

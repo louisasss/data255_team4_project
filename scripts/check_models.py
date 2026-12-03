@@ -61,4 +61,20 @@ with torch.no_grad():
     assert scratch(fake_13).shape == (4, 10)
 print("13 bands, no pretraining: passed")
 
+
+# 13 bands, SSL4EO pretrained
+torch.manual_seed(1)
+ssl_a = build_model(13, pretrained="ssl4eo")
+torch.manual_seed(2)
+ssl_b = build_model(13, pretrained="ssl4eo")
+ssl_a.eval()
+with torch.no_grad():
+    assert ssl_a(fake_13).shape == (4, 10)
+
+# first layer comes from the checkpoint -> identical regardless of seed
+assert torch.equal(ssl_a.conv1.weight, ssl_b.conv1.weight)
+# classifier head is new and random -> differs with seed
+assert not torch.equal(ssl_a.fc.weight, ssl_b.fc.weight)
+print(f"13 bands, ssl4eo: parameters {count_parameters(ssl_a):,}  passed")
+
 print("\nall model checks passed")
