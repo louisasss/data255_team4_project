@@ -2,7 +2,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from src.data import get_dataset
 from src.models import build_model, INIT_STRATEGIES
-from src.runner import set_seed, load_train_config, train_and_evaluate, write_row
+from src.main_comparison import channels_for
+from src.runner import set_seed, load_train_config, train_and_evaluate, write_row, write_curves
 
 BUDGETS = (10, 50, 250)
 SEEDS = (1, 2, 3)
@@ -30,26 +31,29 @@ def init_ablation_configs(strategies=INIT_STRATEGIES, budgets=BUDGETS, seeds=SEE
     ]
 
 def run_one(config, val_data, train_cfg):
-    #same training images for every strategy for the budget and seed pairs
+    # same training images for every strategy for the budget and seed pairs
     train_data = get_dataset("train", config.bands, config.budget, config.seed)
 
-    #same seed -> same starting weights for the random parts
+    # same seed -> same starting weights for the random parts
     set_seed(config.seed)
-    model = build_model(13, config.init_strategy, pretrained=True)
-    row = train_and_evaluate(model, train_data, val_data, config, train_cfg=train_cfg)
-    row["init_strategy"] = config.init_strategy
-    return row
+    model = build_model(channels_for(config.bands), config.init_strategy, pretrained=True)
+
+    # runner returns the result row and the per-epoch curves
+    row, history = train_and_evaluate(model, train_data, val_data, config, train_cfg=train_cfg)
+    return row, history
 
 def main():
     train_cfg = load_train_config()
     val_data = get_dataset("val", "all")
+
     for config in init_ablation_configs():
         path = Path(f"results/runs/{config.run_id}.csv")
         if path.exists():
             print(f"skipping {config.run_id} (already done)")
             continue
-        row = run_one(config, val_data, train_cfg)
+        row, history = run_one(config, val_data, train_cfg)
         write_row(row, path)
+        write_curves(history, f"results/curves/{config.run_id}.csv")
         print(f"saved {path}")
 
 if __name__ == "__main__":
