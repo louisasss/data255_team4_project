@@ -1,19 +1,36 @@
 # Beyond RGB: Using Extra Satellite Bands for Land-Use Classification
 
-**DATA255 Deep Learning Final Project — Team 4**
+**DATA 255 Deep Learning, Final Project — Team 4**
 
-## Project Overview
-
-This project investigates whether using all 13 Sentinel-2 satellite bands improves land-use classification compared to standard RGB images, particularly when labeled training data is limited.
-
-Using the EuroSAT multispectral dataset, we compare ImageNet-pretrained ResNet models trained on RGB and 13-band inputs across different label budgets. The goal is to evaluate how additional spectral information affects classification accuracy when training data is limited.
-
-## Team Members
+**Team Members:**
 
 - Sang Ah Lee
 - Natalie Leung
 - Kazi Samina Maraj Mumu
 - Louisa Stumpf
+
+
+## Project Overview
+
+Land-use classification from satellite imagery usually relies on standard RGB inputs, but Sentinel-2 images also contain additional spectral bands, including near-infrared and short-wave infrared. Using them with an ImageNet-pretrained model requires learning new input weights, and it is unclear whether this pays off when only a few labeled images are available.
+
+**Research question:** When training an ImageNet-pretrained model on EuroSAT, how does the benefit of using all 13 Sentinel-2 bands instead of RGB change as the number of labeled training images decreases?
+
+Using the EuroSAT multispectral dataset (10 land-use classes, 27,000 images), we compare ResNet-18 models trained on RGB and 13-band inputs on identical training subsets of 10, 50, and 250 labeled images per class, with three random seeds each. We define Δn as the mean test accuracy of the 13-band model minus that of the RGB model at n labeled images per class, and examine three hypotheses:
+
+- **H0:** Δn is within run-to-run variation.
+- **H1:** Δn is positive and grows as n shrinks.
+- **H2:** Δn peaks at a mid-range budget and shrinks at the smallest budgets.
+
+The project includes:
+
+- a **reference baseline** (Random Forest and Logistic Regression on per-band statistics) and a **strong baseline** (ImageNet-pretrained ResNet-18 on RGB)
+- the **main investigation**, a ResNet-18 whose first convolution is expanded to 13 bands
+- two **controlled ablations**: first-layer initialization strategies and band groups (RGB, RGB+NIR, all 13 bands)
+- an **SSL4EO diagnostic comparison**, using ResNet-18 weights pretrained on Sentinel-2 imagery, to test whether small-budget differences come from the extra bands or from the ImageNet-initialized input layer
+- **computational reporting**: parameter counts, training time, and inference latency
+
+Primary metric is accuracy, with macro-F1 and per-class recall as secondary metrics. Model selection uses the validation set only, and the test set is reserved for the final evaluation.
 
 ## Dataset
 
@@ -43,31 +60,82 @@ Balanced training subsets are generated using **10, 50, and 250 images per class
 
 Per-band normalization statistics are calculated using the training split only and applied consistently across all splits.
 
+
 ## Experimental Setup
 
-The project compares three approaches:
+### Compared approaches
+1. **Reference baseline:** Random Forest and Logistic Regression using per-band statistics, run on RGB, RGB+NIR, and 13-band inputs at every budget and seed (`python -m src.baseline`, evaluated on validation only).
+2. **Strong baseline:** ImageNet-pretrained ResNet-18 using RGB inputs (B4, B3, B2).
+3. **Main investigation:** ImageNet-pretrained ResNet-18 with the first convolution expanded to accept all 13 Sentinel-2 bands. **TODO: init for main comparison `random_new` or `mean_rgb_rescaled` TBD by team**
+4. **SSL4EO diagnostic comparison:** ResNet-18 pretrained on SSL4EO-S12 (13 bands), used to test whether small-budget differences come from the extra bands or from the ImageNet-initialized input layer.
 
-1. **Reference baseline:** Random Forest and/or Logistic Regression using per-band statistics.
-2. **Strong baseline:** ImageNet-pretrained ResNet using RGB inputs.
-3. **Main investigation:** ImageNet-pretrained ResNet adapted to accept all 13 Sentinel-2 bands.
+### Controlled settings
+- **Identical:** 
+  - TorchGeo train/val/test split
+  - seeded subsets for each budget and seed
+  - normalization statistics (training split only). **Exception:** The SSL4EO diagnostic uses the `ssl4eo_div10k` preset (band reordering to match the pretrained first layer, and reflectance scaled by 1/10,000 instead of per-band z-score). The preset was chosen over `ssl4eo_zscore` on validation accuracy at b10, seed 1.
+  - RGB and 13-band models use the same selected images for each budget and seed
+- **Training recipe:** AdamW, lr 1e-4, weight decay 1e-4, batch size 64, up to 40 epochs, random horizontal and vertical flips (train only), all layers fine-tuned. Recipe selected once and reused for all compared approaches, without separate tuning.
+- **Label budgets:** 10, 50, and 250 images per class  
+- **Random seeds:** 1, 2, 3 (controls subset selection and training initialization)
 
-**Label budgets:** 10, 50, and 250 images per class  
-**Random seeds:** 1, 2, 3  
-**Primary metric:** Classification accuracy  
-**Secondary metrics:** Macro-F1 and per-class recall
+### Model selection and the test set
+- **Checkpoint:** Epoch with the best validation accuracy
+- **Learning rate:** Picked from 1e-4, 3e-4, and 1e-3 on validation accuracy (average of the RGB and 13-band models, full training data, seed 1; searched with 10-epoch runs)
+- **Test set:** The test set is not used for any selection; it is used for final evaluation only
 
-Additional investigations include first-layer initialization strategies, spectral band-group comparisons, and computational trade-offs.
+### Metrics
+- **Primary metric:** Classification accuracy  
+- **Secondary metrics:** Macro-F1 and per-class recall
+
+### Additional studies
+- **First-layer initialization ablation:** three initializations (`random_new`, `learned_1x1`, `mean_rgb_rescaled`) for the 13-band model at budgets 10, 50, and 250, 3 seeds each.
+- **Band-group ablation:** RGB vs RGB+NIR vs all 13 bands at budgets 10, 50, and 250, 3 seeds each.
+- **Computational trade-offs:** parameter counts, training time, and inference latency. Training times come from different machines and are only comparable within one machine; latency was measured on a single machine (`results/timing_mps.csv`).
+
+### Hardware and software
+| Runs | Run by | Machine | Device | Software |
+| :--- | :--- | :--- | :--- | :--- |
+| RGB (strong baseline), SSL4EO diagnostic, timing and latency | Louisa | MacBook Pro (Mac16,8), Apple M4 Pro, 12 cores (8P + 4E), 24 GB, macOS 27.2.1 | MPS | Python 3.12.12, torch 2.15.0, torchvision 0.29.2, torchgeo 0.10.1, scikit-learn 1.9.1, numpy 2.5.5, pandas 3.1.1 |
+| 13-band runs (init ablation, main-comparison 13-band arm) | Natalie | - | - | - |
+| RGB+NIR ablation | Samina | - | - | - |
+| Reference baseline (RF, LogReg) | Samina | - | - | - |
+
 
 ## Project Structure
 
 ```text
 data255_team4_project/
+├── configs/
+│   └── train_config.yaml                       # Training recipe: ResNet-18, AdamW, lr 1e-4, batch size 64, `max_epochs` 40, checkpoint on best val accuracy
 ├── src/
-│   ├── data.py
-│   └── subsets.py
+│   ├── ablation_init_plots.py                  # Summary CSVs and accuracy-vs-budget figure for the init ablation
+│   ├── ablation_init.py                        # Runs the init-strategy ablation (3 inits x 3 budgets x 3 seeds)
+│   ├── baseline.py                             # Reference baseline: random forest and logistic regression on per-band statistics
+│   ├── compare_results.py                      # Summary table for the RGB vs 13-band main comparison
+│   ├── confusion_check.py                      # Checks that confusion-matrix patterns hold across budgets and seeds
+│   ├── confusion.py                            # Confusion matrices for the reference baseline
+│   ├── data.py                                 # Dataset loading, band selection, normalization, presets
+│   ├── error_gallery.py                        # Annotated success and failure examples for the baseline
+│   ├── examples.py                             # One representative validation image per class
+│   ├── experiment_grid.py                      # Experiment configs and `run_id` naming
+│   ├── hypothesis_tests.py                     # Paired H0/H1/H2 evidence (delta per budget and seed)
+│   ├── main_comparison.py                      # Adapter connecting the experiment grid to the runner
+│   ├── metrics.py                              # Accuracy, macro-F1, per-class recall
+│   ├── models.py                               # ResNet-18 builder: RGB, RGB+NIR, 13-band first-layer init strategies, SSL4EO weights
+│   ├── plots.py                                # Shared plotting helpers
+│   ├── runner.py                               # Training and evaluation loop, seeding, val-based checkpointing, CSV logging
+│   └── subsets.py                              # Seeded, balanced label-budget subsets and manifests
 ├── scripts/
-│   └── check_data.py
-├── artifacts/
+│   ├── check_data.py                           # Verifies the data pipeline (shapes, matching samples, splits, manifests)
+│   ├── check_models.py                         # Builds the 13-band models for each init strategy as a sanity check
+│   ├── check_rgb_nir.py                        # Checks the RGB+NIR (4-band) option
+│   ├── check_ssl4eo_data.py                    # Checks the SSL4EO band reordering
+│   ├── pick_training_config.py                 # Learning-rate selection (writes results/lr_search.csv)
+│   ├── plot_curves.py                          # Plots training and validation curves
+│   ├── run_one.py                              # Run one experiment: `bands budget seed [preset]`
+│   └── time_models.py                          # Parameter counts and inference latency (MPS)
+├── artifacts/                                  # Normalization statistics and subset manifests
 │   ├── normalization.json
 │   └── manifests/
 │       ├── train_10_seed1.json
@@ -79,10 +147,31 @@ data255_team4_project/
 │       ├── train_250_seed1.json
 │       ├── train_250_seed2.json
 │       └── train_250_seed3.json
+├── tests/                                      # Tests for the experiment grid and adapter
+│   ├── test_main_comparison_adapter.py
+│   └── test_main_comparison.py
+├── results/
+│   ├── ablation_init_summary_val_10ep.csv
+│   ├── ablation_init_summary_val.csv
+│   ├── ablation_init_val_10ep.csv
+│   ├── ablation_init_val.csv
+│   ├── baseline_val.csv
+│   ├── confusion_check_val.csv
+│   ├── lr_search.csv
+│   ├── schema.md
+│   ├── timing_mps.csv
+│   ├── curves/
+│   ├── curves_10ep/
+│   ├── figures/
+│   ├── predictions/
+│   ├── runs/
+│   └── runs_10ep/
+├── docs/
 ├── requirements.txt
 ├── README.md
 └── .gitignore
 ```
+
 
 ## Installation
 
@@ -107,6 +196,7 @@ python -m pip install -r requirements.txt
 ```
 
 The EuroSAT multispectral dataset is approximately 1.93 GB and is downloaded automatically through TorchGeo when first accessed.
+
 
 ## Data Pipeline
 
@@ -147,7 +237,96 @@ Each dataset returns normalized image tensors and class labels.
 - **Multispectral image shape:** `(13, 64, 64)`
 - **Labels:** Integers from 0 to 9
 
-## Paired RGB-versus-13-band comparison
+
+## Running experiments
+
+Run all commands from the repository root with the virtual environment active. The first run downloads the EuroSAT dataset (about 1.93 GB) through TorchGeo.
+
+### Run one experiment
+General format to run one experiment: 
+```bash
+python -m scripts.run_one <bands> <budget> <seed> [preset]
+```
+
+Arguments:
+- `<bands>`: `rgb` (B4, B3, B2) or `all` (all 13 Sentinel-2 bands)
+- `<budget>`: labeled training images per class (10, 50, or 250)
+- `<seed>`: 1, 2, or 3. It controls subset selection and training initialization.
+- `[preset]`: optional. Only for SSL4EO (`ssl4eo_div10k` or `ssl4eo_zscore`); leave it out for ImageNet runs.
+
+Each run trains for up to 40 epochs and keeps the epoch with the best validation accuracy.
+
+RGB (strong baseline):
+```bash
+python -m scripts.run_one rgb 10 1
+```
+
+13-band (ImageNet-pretrained, default first-layer init `mean_rgb_rescaled`). The main comparison uses the `random_new` 13-band runs, which come from the init ablation below, not from `run_one`:
+```bash
+python -m scripts.run_one all 10 1
+```
+
+SSL4EO diagnostic comparison:
+```bash
+python -m scripts.run_one all 10 1 ssl4eo_div10k
+```
+
+**Outputs:**
+- Metrics: `results/runs/<run_id>.csv` (column definitions in `results/schema.md`)
+- Per-epoch curves: `results/curves/<run_id>.csv`
+- Best-validation weights: `checkpoints/<run_id>.pt` (gitignored, not committed)
+
+### Full grids
+
+**Init ablation** (3 initialization strategies × 3 budgets × 3 seeds = 27 runs, 13-band inputs; skips runs that already exist):
+```bash
+python -m src.ablation_init
+```
+Summarize the runs into `results/ablation_init_val.csv`, `results/ablation_init_summary_val.csv`, and `results/figures/ablation_init_acc_vs_budget.png`:
+```bash
+python -m src.ablation_init_plots
+```
+
+**RGB and SSL4EO grids:** loop over budgets 10, 50, 250 and seeds 1, 2, 3, calling `run_one` for each and skipping any run whose CSV already exists in `results/runs/`. The existence check uses a relative path, so run these from the repository root.
+
+RGB (9 runs):
+```bash
+sh -c 'for b in 10 50 250; do for s in 1 2 3; do [ -f results/runs/rgb_b${b}_s${s}.csv ] && continue; python -m scripts.run_one rgb $b $s; done; done'
+```
+
+SSL4EO with the `ssl4eo_div10k` preset (9 runs):
+```bash
+sh -c 'for b in 10 50 250; do for s in 1 2 3; do [ -f results/runs/all_ssl4eo_div10k_b${b}_s${s}.csv ] && continue; python -m scripts.run_one all $b $s ssl4eo_div10k; done; done'
+```
+
+**RGB+NIR band-group ablation** (RGB vs RGB+NIR vs all 13 bands):
+> TODO: add command and outputs once the RGB+NIR runs at 40 epochs are merged.
+
+### Other entry points
+
+**Reference baseline** (Random Forest and Logistic Regression on per-band statistics, validation only; writes `results/baseline_val.csv`):
+```bash
+python -m src.baseline
+```
+
+**Learning-rate search** (1e-4, 3e-4, 1e-3 for RGB and 13-band on the full training split; writes `results/lr_search.csv`; `--quick` runs a small smoke test and `--epochs N` sets the epoch count, default 10):
+```bash
+python -m scripts.pick_training_config
+```
+
+**Model timing** (parameter counts and inference latency on random inputs; writes `results/timing_mps.csv`):
+```bash
+python -m scripts.time_models
+```
+
+**Training curves** (loss and accuracy for the given run IDs; writes `results/figures/curves_b250_s1.png`, overwriting it on each call):
+```bash
+python -m scripts.plot_curves <run_id> [<run_id> ...]
+```
+
+### Analysis and final evaluation
+
+**Main comparison** (paired Δn per budget and seed, H0/H1/H2 evidence, per-class recall):
 
 After the finalized runs are present in `results/runs/`, run:
 
@@ -155,32 +334,90 @@ After the finalized runs are present in `results/runs/`, run:
 PYTHONPATH=. python -m src.compare_results
 ```
 
-The script pairs each RGB run with the matching `random_new` 13-band
-run at the same label budget and random seed. It writes paired rows, summary
-statistics, delta statistics, and a report-ready figure to `results/`.
+This pairs each RGB run with the matching `random_new` 13-band run at the same label budget and seed, and writes paired rows, summary statistics, delta statistics, and a report-ready figure to `results/`. The `all_mean_rgb_rescaled`, `all_learned_1x1`, and SSL4EO runs are excluded because they belong to the separate ablation and pretraining analyses.
 
-The `all_mean_rgb_rescaled`, `all_learned_1x1`, and SSL4EO runs are excluded
-from this primary comparison because they belong to separate ablation or
-pretraining analyses.
-
-To generate the exploratory H0/H1/H2 evidence tables using the same filtered
-pairs, run:
+To generate the exploratory H0/H1/H2 evidence tables from the same filtered pairs, run:
 
 ```bash
 PYTHONPATH=. python -m src.hypothesis_tests
 ```
 
+`compare_results` also writes per-class recall (mean and standard deviation across seeds, per budget) to `results/per_class_recall_summary.csv`.
+
+**Held-out test evaluation** (run once, after the configuration is frozen):
+> TODO: add command and output location once the test-evaluation script exists.
+
+
+## Results
+**TODO: main comparison table, ablation tables, link to report**
+
 ## Reproducibility
 
-The project uses fixed TorchGeo dataset splits, balanced label-budget sampling, and predefined random seeds to support reproducible comparisons.
+### What is fixed
+- **Splits:** the predefined TorchGeo EuroSAT train/validation/test splits.
+- **Subsets:** balanced label-budget subsets (10, 50, 250 images per class) for seeds 1, 2, 3, recorded in `artifacts/manifests/`. RGB and 13-band models train on identical images for each budget and seed.
+- **Normalization:** per-band statistics from the training split only, in `artifacts/normalization.json`.
+- **Training recipe:** `configs/train_config.yaml`. Each experiment is identified by a `run_id` (for example `rgb_b10_s1`, `all_ssl4eo_div10k_b10_s1`) defined in `src/experiment_grid.py`.
+- **Seeds:** control subset selection and training initialization (`src/runner.py`).
 
-Training subsets are recorded in `artifacts/manifests/`, and training-only normalization statistics are stored in `artifacts/normalization.json`.
+### Saved results
+- One metrics CSV per run in `results/runs/` and per-epoch curves in `results/curves/`; column definitions are in `results/schema.md`.
+- Summaries and figures are rebuilt from these CSVs (see "Running experiments").
+- `results/runs_10ep/` and `results/curves_10ep/` hold earlier 10-epoch runs that were superseded by the 40-epoch runs; they are kept for reference and are not used in the reported results.
+- Until the final evaluation, all reported metrics are on the validation set. The test set is evaluated once, after the configuration is frozen, and is never used for model selection.
 
-The held-out test set is reserved for final evaluation and is not used for model selection or hyperparameter tuning.
+### Checkpoints
+Model weights are not committed (`checkpoints/` is gitignored). To reproduce a reported number, rerun the corresponding run with `scripts.run_one` and compare it with `results/runs/<run_id>.csv`.
+
+### Hardware caveat
+Runs were produced on different machines (see "Hardware and software"). Fixed seeds do not guarantee bit-identical results across devices (MPS, CUDA, CPU), so a reproduced accuracy may differ slightly from the reported one. **DECIDE WITH TEAM (TODO): We treat a reproduction as successful if it agrees within the seed-to-seed variation reported for that budget.**
+
+### Cross-member reproduction check
+> TODO: a team member who did not write the component reproduces at least one reported evaluation result. Record the commands, configuration, reproduced result, and any discrepancies or fixes here.
+
+| Result | Component author | Reproduced by | Command | Reported | Reproduced | Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Paired RGB vs 13-band comparison (validation accuracy, 9 pairs) | Sang Ah | Louisa | `PYTHONPATH=. python -m src.compare_results` | Committed files in `results/` (`rgb_vs_all_paired.csv`, `rgb_vs_all_summary.csv`, `rgb_vs_all_delta_summary.csv`, figure) | Identical; `git status` clean after rerun. Spot check, b10 seed 1: RGB 0.7946, 13-band 0.7954, matching the run CSVs | Reproduces the analysis from the saved run CSVs; it does not retrain models, so it does not depend on hardware |
+| - | - | - | - | - | - | - |
+
+
+## Attribution
+
+### Data
+- **EuroSAT** (Helber et al., 2019), multispectral version, from https://zenodo.org/records/7711810. The EuroSAT repository is MIT-licensed. The imagery originates from Copernicus Sentinel-2 data, so the Copernicus Sentinel data terms also apply.
+- **Train/validation/test splits:** the standard split from Neumann et al. (2019), as provided by the TorchGeo EuroSAT loader.
+
+### Models and weights
+- **ImageNet-pretrained ResNet-18** from torchvision (He et al., 2016).
+- **SSL4EO-S12 pretrained ResNet-18** (Wang et al., 2023), loaded through TorchGeo.
+> TODO: confirm the license or terms for the SSL4EO-S12 weights in the TorchGeo documentation.
+
+### Libraries
+PyTorch and torchvision, TorchGeo (EuroSAT loader and SSL4EO weights), scikit-learn (Random Forest and Logistic Regression), pandas, NumPy, Matplotlib, PyYAML, rasterio. Versions are listed under "Hardware and software".
+
+### Our own work
+Label-budget subset sampling and manifests, the first-layer adaptation strategies (`random_new`, `learned_1x1`, `mean_rgb_rescaled`), the training and evaluation runner, the experiment grid, the ablations, the paired-seed analysis, and all result analysis, figures, and documentation.
+> TODO: each member confirm whether any code was adapted from outside sources (tutorials, forums, other repositories). If so, cite it here and in the code.
+
+
+## AI-assistance disclosure
+
+We used AI tools for the purposes listed below. The team remains responsible for designing the investigation, verifying the implementation, running the experiments, interpreting the results, and writing the report. Experiments were run by team members on their own machines, and no results were generated or altered by AI tools.
+
+| Team member | Tool | Purpose | Affected components | How the output was checked |
+| :--- | :--- | :--- | :--- | :--- |
+| Louisa | Anthropic Claude Sonnet 5.5 | Guidance on git and run commands, review for PRs and results summaries, drafting PR descriptions, team chat messages, and README | `scripts/run_one.py` (optional preset argument), `README.md` (tree file comments, section organization and drafting, content requirements, reference citations), PR descriptions | Ran suggested commands myself and inspected results, tested config before full training, reviewed and edited all suggested text |
+| Sang Ah | TODO | TODO | TODO | TODO |
+| Natalie | TODO | TODO | TODO | TODO |
+| Samina | TODO | TODO | TODO | TODO |
+
+**Earlier use (project proposal):** AI was used to brainstorm project ideas and help find candidate datasets; the data sources were validated by the team, and the proposal was written by the team.
+
 
 ## References
 
-- Helber, P., et al. (2019). *EuroSAT: A Novel Dataset and Deep Learning Benchmark for Land Use and Land Cover Classification.*
-- Neumann, M., et al. (2019). *In-Domain Representation Learning for Remote Sensing.*
-- Stewart, A. J., et al. (2022). *TorchGeo: Deep Learning with Geospatial Data.*
-- Wang, Y., et al. (2023). *SSL4EO-S12.*
+- Helber, P., Bischke, B., Dengel, A., & Borth, D. (2019). EuroSAT: A novel dataset and deep learning benchmark for land use and land cover classification. *IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing, 12*(7), 2217–2226.
+- He, K., Zhang, X., Ren, S., & Sun, J. (2016). Deep residual learning for image recognition. In *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)*, 770–778.
+- Neumann, M., Pinto, A. S., Zhai, X., & Houlsby, N. (2019). In-domain representation learning for remote sensing. *arXiv*. https://doi.org/10.48550/arXiv.1911.06721
+- Stewart, A. J., Robinson, C., Corley, I. A., Ortiz, A., Lavista Ferres, J. M., & Banerjee, A. (2022). TorchGeo: Deep learning with geospatial data. In *Proceedings of the 30th International Conference on Advances in Geographic Information Systems (SIGSPATIAL '22)*.
+- Wang, Y., Braham, N. A. A., Xiong, Z., Liu, C., Albrecht, C. M., & Zhu, X. X. (2023). SSL4EO-S12: A large-scale multimodal, multitemporal dataset for self-supervised learning in Earth observation. *IEEE Geoscience and Remote Sensing Magazine, 11*(3), 98–106.
