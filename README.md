@@ -147,6 +147,29 @@ Each dataset returns normalized image tensors and class labels.
 - **Multispectral image shape:** `(13, 64, 64)`
 - **Labels:** Integers from 0 to 9
 
+## Paired RGB-versus-13-band comparison
+
+After the finalized runs are present in `results/runs/`, run:
+
+```bash
+PYTHONPATH=. python -m src.compare_results
+```
+
+The script pairs each RGB run with the matching `random_new` 13-band
+run at the same label budget and random seed. It writes paired rows, summary
+statistics, delta statistics, and a report-ready figure to `results/`.
+
+The `all_mean_rgb_rescaled`, `all_learned_1x1`, and SSL4EO runs are excluded
+from this primary comparison because they belong to separate ablation or
+pretraining analyses.
+
+To generate the exploratory H0/H1/H2 evidence tables using the same filtered
+pairs, run:
+
+```bash
+PYTHONPATH=. python -m src.hypothesis_tests
+```
+
 ## Reproducibility
 
 The project uses fixed TorchGeo dataset splits, balanced label-budget sampling, and predefined random seeds to support reproducible comparisons.

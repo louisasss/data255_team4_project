@@ -1,0 +1,2 @@
+model,h1_positive_and_grows_at_smaller_budgets,h2_mid_budget_peak_exploratory,h2_note
+resnet18,False,False,25 and 100 budgets are absent from the minimum grid
