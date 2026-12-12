@@ -334,11 +334,31 @@ python -m scripts.plot_curves <run_id> [<run_id> ...]
 
 ## Reproducibility
 
-The project uses fixed TorchGeo dataset splits, balanced label-budget sampling, and predefined random seeds to support reproducible comparisons.
+### What is fixed
+- **Splits:** the predefined TorchGeo EuroSAT train/validation/test splits.
+- **Subsets:** balanced label-budget subsets (10, 50, 250 images per class) for seeds 1, 2, 3, recorded in `artifacts/manifests/`. RGB and 13-band models train on identical images for each budget and seed.
+- **Normalization:** per-band statistics from the training split only, in `artifacts/normalization.json`.
+- **Training recipe:** `configs/train_config.yaml`. Each experiment is identified by a `run_id` (for example `rgb_b10_s1`, `all_ssl4eo_div10k_b10_s1`) defined in `src/experiment_grid.py`.
+- **Seeds:** control subset selection and training initialization (`src/runner.py`).
 
-Training subsets are recorded in `artifacts/manifests/`, and training-only normalization statistics are stored in `artifacts/normalization.json`.
+### Saved results
+- One metrics CSV per run in `results/runs/` and per-epoch curves in `results/curves/`; column definitions are in `results/schema.md`.
+- Summaries and figures are rebuilt from these CSVs (see "Running experiments").
+- `results/runs_10ep/` and `results/curves_10ep/` hold earlier 10-epoch runs that were superseded by the 40-epoch runs; they are kept for reference and are not used in the reported results.
+- Until the final evaluation, all reported metrics are on the validation set. The test set is evaluated once, after the configuration is frozen, and is never used for model selection.
 
-The held-out test set is reserved for final evaluation and is not used for model selection or hyperparameter tuning.
+### Checkpoints
+Model weights are not committed (`checkpoints/` is gitignored). To reproduce a reported number, rerun the corresponding run with `scripts.run_one` and compare it with `results/runs/<run_id>.csv`.
+
+### Hardware caveat
+Runs were produced on different machines (see "Hardware and software"). Fixed seeds do not guarantee bit-identical results across devices (MPS, CUDA, CPU), so a reproduced accuracy may differ slightly from the reported one. **DECIDE WITH TEAM (TODO): We treat a reproduction as successful if it agrees within the seed-to-seed variation reported for that budget.**
+
+### Cross-member reproduction check
+> TODO: a team member who did not write the component reproduces at least one reported evaluation result. Record the commands, configuration, reproduced result, and any discrepancies or fixes here.
+
+| Result | Component author | Reproduced by | Command | Reported | Reproduced | Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| TODO | - | - | - | - | - | - |
 
 ## References
 
