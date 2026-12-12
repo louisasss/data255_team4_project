@@ -327,7 +327,22 @@ python -m scripts.plot_curves <run_id> [<run_id> ...]
 ### Analysis and final evaluation
 
 **Main comparison** (paired Δn per budget and seed, H0/H1/H2 evidence, per-class recall):
-> TODO: add command. The analysis must use only one 13-band initialization (the frozen choice) and exclude the SSL4EO runs.
+
+After the finalized runs are present in `results/runs/`, run:
+
+```bash
+PYTHONPATH=. python -m src.compare_results
+```
+
+This pairs each RGB run with the matching `random_new` 13-band run at the same label budget and seed, and writes paired rows, summary statistics, delta statistics, and a report-ready figure to `results/`. The `all_mean_rgb_rescaled`, `all_learned_1x1`, and SSL4EO runs are excluded because they belong to the separate ablation and pretraining analyses.
+
+To generate the exploratory H0/H1/H2 evidence tables from the same filtered pairs, run:
+
+```bash
+PYTHONPATH=. python -m src.hypothesis_tests
+```
+
+> TODO: add the per-class recall command once it exists (check with Sang Ah).
 
 **Held-out test evaluation** (run once, after the configuration is frozen):
 > TODO: add command and output location once the test-evaluation script exists.
