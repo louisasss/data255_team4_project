@@ -81,7 +81,7 @@ Per-band normalization statistics are calculated using the training split only a
 
 ### Model selection and the test set
 - **Checkpoint:** Epoch with the best validation accuracy
-- **Learning rate:** Picked from 1e-4, 3e-4, and 1e-3 on validation accuracy (average of the RGB and 13-band models, full training data, seed 1)
+- **Learning rate:** Picked from 1e-4, 3e-4, and 1e-3 on validation accuracy (average of the RGB and 13-band models, full training data, seed 1; searched with 10-epoch runs)
 - **Test set:** The test set is not used for any selection; it is used for final evaluation only
 
 ### Metrics
@@ -235,6 +235,101 @@ Each dataset returns normalized image tensors and class labels.
 - **RGB image shape:** `(3, 64, 64)`
 - **Multispectral image shape:** `(13, 64, 64)`
 - **Labels:** Integers from 0 to 9
+
+
+## Running experiments
+
+Run all commands from the repository root with the virtual environment active. The first run downloads the EuroSAT dataset (about 1.93 GB) through TorchGeo.
+
+### Run one experiment
+General format to run one experiment: 
+```bash
+python -m scripts.run_one <bands> <budget> <seed> [preset]
+```
+
+Arguments:
+- `<bands>`: `rgb` (B4, B3, B2) or `all` (all 13 Sentinel-2 bands)
+- `<budget>`: labeled training images per class (10, 50, or 250)
+- `<seed>`: 1, 2, or 3. It controls subset selection and training initialization.
+- `[preset]`: optional. Only for SSL4EO (`ssl4eo_div10k` or `ssl4eo_zscore`); leave it out for ImageNet runs.
+
+Each run trains for up to 40 epochs and keeps the epoch with the best validation accuracy.
+
+RGB (strong baseline):
+```bash
+python -m scripts.run_one rgb 10 1
+```
+
+13-band (ImageNet-pretrained, default first-layer init `mean_rgb_rescaled`; other initializations are covered by the init ablation below):
+```bash
+python -m scripts.run_one all 10 1
+```
+
+SSL4EO diagnostic comparison:
+```bash
+python -m scripts.run_one all 10 1 ssl4eo_div10k
+```
+
+**Outputs:**
+- Metrics: `results/runs/<run_id>.csv` (column definitions in `results/schema.md`)
+- Per-epoch curves: `results/curves/<run_id>.csv`
+- Best-validation weights: `checkpoints/<run_id>.pt` (gitignored, not committed)
+
+### Full grids
+
+**Init ablation** (3 initialization strategies × 3 budgets × 3 seeds = 27 runs, 13-band inputs; skips runs that already exist):
+```bash
+python -m src.ablation_init
+```
+Summarize the runs into `results/ablation_init_val.csv`, `results/ablation_init_summary_val.csv`, and `results/figures/ablation_init_acc_vs_budget.png`:
+```bash
+python -m src.ablation_init_plots
+```
+
+**RGB and SSL4EO grids:** loop over budgets 10, 50, 250 and seeds 1, 2, 3, calling `run_one` for each and skipping any run whose CSV already exists in `results/runs/`. The existence check uses a relative path, so run these from the repository root.
+
+RGB (9 runs):
+```bash
+sh -c 'for b in 10 50 250; do for s in 1 2 3; do [ -f results/runs/rgb_b${b}_s${s}.csv ] && continue; python -m scripts.run_one rgb $b $s; done; done'
+```
+
+SSL4EO with the `ssl4eo_div10k` preset (9 runs):
+```bash
+sh -c 'for b in 10 50 250; do for s in 1 2 3; do [ -f results/runs/all_ssl4eo_div10k_b${b}_s${s}.csv ] && continue; python -m scripts.run_one all $b $s ssl4eo_div10k; done; done'
+```
+
+**RGB+NIR band-group ablation** (RGB vs RGB+NIR vs all 13 bands):
+> TODO: add command and outputs once the RGB+NIR runs at 40 epochs are merged.
+
+### Other entry points
+
+**Reference baseline** (Random Forest and Logistic Regression on per-band statistics, validation only; writes `results/baseline_val.csv`):
+```bash
+python -m src.baseline
+```
+
+**Learning-rate search** (1e-4, 3e-4, 1e-3 for RGB and 13-band on the full training split; writes `results/lr_search.csv`; `--quick` runs a small smoke test and `--epochs N` sets the epoch count, default 10):
+```bash
+python -m scripts.pick_training_config
+```
+
+**Model timing** (parameter counts and inference latency on random inputs; writes `results/timing_mps.csv`):
+```bash
+python -m scripts.time_models
+```
+
+**Training curves** (loss and accuracy for the given run IDs; writes `results/figures/curves_b250_s1.png`, overwriting it on each call):
+```bash
+python -m scripts.plot_curves <run_id> [<run_id> ...]
+```
+
+### Analysis and final evaluation
+
+**Main comparison** (paired Δn per budget and seed, H0/H1/H2 evidence, per-class recall):
+> TODO: add command. The analysis must use only one 13-band initialization (the frozen choice) and exclude the SSL4EO runs.
+
+**Held-out test evaluation** (run once, after the configuration is frozen):
+> TODO: add command and output location once the test-evaluation script exists.
 
 
 ## Reproducibility
