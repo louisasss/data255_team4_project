@@ -342,7 +342,7 @@ To generate the exploratory H0/H1/H2 evidence tables from the same filtered pair
 PYTHONPATH=. python -m src.hypothesis_tests
 ```
 
-> TODO: add the per-class recall command once it exists (check with Sang Ah).
+`compare_results` also writes per-class recall (mean and standard deviation across seeds, per budget) to `results/per_class_recall_summary.csv`.
 
 **Held-out test evaluation** (run once, after the configuration is frozen):
 > TODO: add command and output location once the test-evaluation script exists.
