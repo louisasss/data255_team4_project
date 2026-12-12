@@ -6,6 +6,7 @@ runs (same model, init, recipe, budgets, seeds), so the report reuses them.
 Run from the project root:
     python -m scripts.run_ablation2 --one     # time a single run first (rgb_nir, 10/class, seed 1)
     python -m scripts.run_ablation2           # all 9 runs (3 budgets x 3 seeds)
+    python -m scripts.run_ablation2 --init random_new   # same 9 runs with another first-layer init
 
 Each finished run is saved right away to results/runs/<run_id>.csv and its
 per-epoch curve to results/curves/<run_id>.csv. Runs that already have a
@@ -20,22 +21,26 @@ from src.experiment_grid import ExperimentConfig, BUDGETS, SEEDS
 from src.main_comparison import prepare_run
 from src.runner import load_train_config, train_and_evaluate, write_row, write_curves
 
-BANDS = "rgb_nir"   # ExperimentConfig defaults the init to mean_rgb_rescaled, same as the 13-band main comparison
+BANDS = "rgb_nir"
+INITS = ["mean_rgb_rescaled", "random_new", "learned_1x1"]  # use the same init as the frozen 13-band arm
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--one", action="store_true",
                         help="run only rgb_nir, 10 images/class, seed 1 (to measure time)")
+    parser.add_argument("--init", default="mean_rgb_rescaled", choices=INITS,
+                        help="first-layer init for the 4-band model (default: mean_rgb_rescaled)")
     args = parser.parse_args()
 
     if args.one:
-        configs = [ExperimentConfig(BANDS, 10, 1)]
+        configs = [ExperimentConfig(BANDS, 10, 1, init_strategy=args.init)]
     else:
-        configs = [ExperimentConfig(BANDS, b, s) for b in BUDGETS for s in SEEDS]
+        configs = [ExperimentConfig(BANDS, b, s, init_strategy=args.init)
+                   for b in BUDGETS for s in SEEDS]
 
     train_cfg = load_train_config()
-    print(f"Training recipe: {train_cfg}")
+    print(f"Training recipe: {train_cfg}, init: {args.init}")
     total_start = time.perf_counter()
 
     for i, config in enumerate(configs, 1):
