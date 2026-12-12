@@ -155,11 +155,13 @@ After the finalized runs are present in `results/runs/`, run:
 PYTHONPATH=. python -m src.compare_results
 ```
 
-The script pairs each RGB run with the matching `mean_rgb_rescaled` 13-band
+The script pairs each RGB run with the matching `random_new` 13-band
 run at the same label budget and random seed. It writes paired rows, summary
 statistics, delta statistics, and a report-ready figure to `results/`.
 
-The `all_random_new` and `all_learned_1x1` runs are excluded from this primary comparison as they belong to the initialization ablation.
+The `all_mean_rgb_rescaled`, `all_learned_1x1`, and SSL4EO runs are excluded
+from this primary comparison because they belong to separate ablation or
+pretraining analyses.
 
 To generate the exploratory H0/H1/H2 evidence tables using the same filtered
 pairs, run:

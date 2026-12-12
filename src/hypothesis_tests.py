@@ -34,7 +34,7 @@ def select_main_comparison(results):
     all_bands = results[
         (results["bands"] == "all")
         & (results["pretrained"] == "imagenet")
-        & (results["init_strategy"] == "mean_rgb_rescaled")
+        & (results["init_strategy"] == "random_new")
         & (results["preset"] == "default")
     ]
     comparison = pd.concat([rgb, all_bands], ignore_index=True)
@@ -42,7 +42,7 @@ def select_main_comparison(results):
     invalid = counts[counts != 2]
     if comparison.empty or not invalid.empty:
         raise ValueError(
-            "Expected exactly one RGB and one mean_rgb_rescaled all-band row "
+            "Expected exactly one RGB and one random_new all-band row "
             f"per budget/seed; invalid counts: {invalid.to_dict()}"
         )
     return comparison

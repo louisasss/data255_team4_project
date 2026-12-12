@@ -27,7 +27,7 @@ def test_paired_deltas_filters_initialization_and_ssl4eo_rows():
                     "bands": "all",
                     "accuracy": 0.65,
                     "pretrained": "imagenet",
-                    "init_strategy": "mean_rgb_rescaled",
+                    "init_strategy": "random_new",
                     "preset": "default",
                 },
                 {
@@ -35,7 +35,7 @@ def test_paired_deltas_filters_initialization_and_ssl4eo_rows():
                     "bands": "all",
                     "accuracy": 0.90,
                     "pretrained": "imagenet",
-                    "init_strategy": "random_new",
+                    "init_strategy": "mean_rgb_rescaled",
                     "preset": "default",
                 },
                 {

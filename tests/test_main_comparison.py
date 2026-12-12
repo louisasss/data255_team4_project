@@ -57,7 +57,7 @@ def test_load_main_comparison_runs_pairs_only_default_13_band_runs(tmp_path):
             }
             rgb = {**shared, "run_id": f"rgb_b{budget}_s{seed}",
                    "bands": "rgb", "init_strategy": ""}
-            all_default = {
+            all_mean = {
                 **shared,
                 "run_id": f"all_mean_rgb_rescaled_b{budget}_s{seed}",
                 "bands": "all",
@@ -72,8 +72,8 @@ def test_load_main_comparison_runs_pairs_only_default_13_band_runs(tmp_path):
             pd.DataFrame([rgb]).to_csv(
                 tmp_path / f"{rgb['run_id']}.csv", index=False
             )
-            pd.DataFrame([all_default]).to_csv(
-                tmp_path / f"{all_default['run_id']}.csv", index=False
+            pd.DataFrame([all_mean]).to_csv(
+                tmp_path / f"{all_mean['run_id']}.csv", index=False
             )
             pd.DataFrame([all_random]).to_csv(
                 tmp_path / f"{all_random['run_id']}.csv", index=False
@@ -84,5 +84,5 @@ def test_load_main_comparison_runs_pairs_only_default_13_band_runs(tmp_path):
     assert len(runs) == 18
     assert set(runs["bands"]) == {"rgb", "all"}
     assert set(runs.loc[runs["bands"] == "all", "init_strategy"]) == {
-        "mean_rgb_rescaled"
+        "random_new"
     }

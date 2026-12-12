@@ -22,12 +22,11 @@ def load_main_comparison_runs(input_dir="results/runs"):
     """Load only the 18 finalized runs for the primary paired comparison.
 
     Main comparison is RGB vs all 13 bands initialized with the
-    RGB-filter rescaling strategy. The random-new and learned-1x1 runs are
-    initialization-ablation runs and are intentionally excluded here.
+    officially selected random-new strategy.
     """
     input_dir = Path(input_dir)
     paths = sorted(input_dir.glob("rgb_b*_s*.csv"))
-    paths += sorted(input_dir.glob("all_mean_rgb_rescaled_b*_s*.csv"))
+    paths += sorted(input_dir.glob("all_random_new_b*_s*.csv"))
     if not paths:
         raise FileNotFoundError(f"No main-comparison CSVs found in {input_dir}")
 
@@ -45,7 +44,7 @@ def load_main_comparison_runs(input_dir="results/runs"):
     all_bands = runs[
         (runs["bands"] == "all")
         & (runs["pretrained"] == "imagenet")
-        & (runs["init_strategy"] == "mean_rgb_rescaled")
+        & (runs["init_strategy"] == "random_new")
         & (runs["preset"] == "default")]
 
     selected = pd.concat([rgb, all_bands], ignore_index=True)
