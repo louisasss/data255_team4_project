@@ -377,7 +377,8 @@ Runs were produced on different machines (see "Hardware and software"). Fixed se
 
 | Result | Component author | Reproduced by | Command | Reported | Reproduced | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| TODO | - | - | - | - | - | - |
+| Paired RGB vs 13-band comparison (validation accuracy, 9 pairs) | Sang Ah | Louisa | `PYTHONPATH=. python -m src.compare_results` | Committed files in `results/` (`rgb_vs_all_paired.csv`, `rgb_vs_all_summary.csv`, `rgb_vs_all_delta_summary.csv`, figure) | Identical; `git status` clean after rerun. Spot check, b10 seed 1: RGB 0.7946, 13-band 0.7954, matching the run CSVs | Reproduces the analysis from the saved run CSVs; it does not retrain models, so it does not depend on hardware |
+| - | - | - | - | - | - | - |
 
 
 ## Attribution
