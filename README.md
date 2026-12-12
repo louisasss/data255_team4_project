@@ -166,6 +166,7 @@ data255_team4_project/
 │   ├── predictions/
 │   ├── runs/
 │   └── runs_10ep/
+├── docs/
 ├── requirements.txt
 ├── README.md
 └── .gitignore
@@ -332,6 +333,9 @@ python -m scripts.plot_curves <run_id> [<run_id> ...]
 > TODO: add command and output location once the test-evaluation script exists.
 
 
+## Results
+**TODO: main comparison table, ablation tables, link to report**
+
 ## Reproducibility
 
 ### What is fixed
@@ -360,9 +364,44 @@ Runs were produced on different machines (see "Hardware and software"). Fixed se
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | TODO | - | - | - | - | - | - |
 
+
+## Attribution
+
+### Data
+- **EuroSAT** (Helber et al., 2019), multispectral version, from https://zenodo.org/records/7711810. The EuroSAT repository is MIT-licensed. The imagery originates from Copernicus Sentinel-2 data, so the Copernicus Sentinel data terms also apply.
+- **Train/validation/test splits:** the standard split from Neumann et al. (2019), as provided by the TorchGeo EuroSAT loader.
+
+### Models and weights
+- **ImageNet-pretrained ResNet-18** from torchvision (He et al., 2016).
+- **SSL4EO-S12 pretrained ResNet-18** (Wang et al., 2023), loaded through TorchGeo.
+> TODO: confirm the license or terms for the SSL4EO-S12 weights in the TorchGeo documentation.
+
+### Libraries
+PyTorch and torchvision, TorchGeo (EuroSAT loader and SSL4EO weights), scikit-learn (Random Forest and Logistic Regression), pandas, NumPy, Matplotlib, PyYAML, rasterio. Versions are listed under "Hardware and software".
+
+### Our own work
+Label-budget subset sampling and manifests, the first-layer adaptation strategies (`random_new`, `learned_1x1`, `mean_rgb_rescaled`), the training and evaluation runner, the experiment grid, the ablations, the paired-seed analysis, and all result analysis, figures, and documentation.
+> TODO: each member confirm whether any code was adapted from outside sources (tutorials, forums, other repositories). If so, cite it here and in the code.
+
+
+## AI-assistance disclosure
+
+We used AI tools for the purposes listed below. The team remains responsible for designing the investigation, verifying the implementation, running the experiments, interpreting the results, and writing the report. Experiments were run by team members on their own machines, and no results were generated or altered by AI tools.
+
+| Team member | Tool | Purpose | Affected components | How the output was checked |
+| :--- | :--- | :--- | :--- | :--- |
+| Louisa | Anthropic Claude Sonnet 5.5 | Guidance on git and run commands, review for PRs and results summaries, drafting PR descriptions, team chat messages, and README | `scripts/run_one.py` (optional preset argument), `README.md` (tree file comments, section organization and drafting, content requirements, reference citations), PR descriptions | Ran suggested commands myself and inspected results, tested config before full training, reviewed and edited all suggested text |
+| Sang Ah | TODO | TODO | TODO | TODO |
+| Natalie | TODO | TODO | TODO | TODO |
+| Samina | TODO | TODO | TODO | TODO |
+
+**Earlier use (project proposal):** AI was used to brainstorm project ideas and help find candidate datasets; the data sources were validated by the team, and the proposal was written by the team.
+
+
 ## References
 
-- Helber, P., et al. (2019). *EuroSAT: A Novel Dataset and Deep Learning Benchmark for Land Use and Land Cover Classification.*
-- Neumann, M., et al. (2019). *In-Domain Representation Learning for Remote Sensing.*
-- Stewart, A. J., et al. (2022). *TorchGeo: Deep Learning with Geospatial Data.*
-- Wang, Y., et al. (2023). *SSL4EO-S12.*
+- Helber, P., Bischke, B., Dengel, A., & Borth, D. (2019). EuroSAT: A novel dataset and deep learning benchmark for land use and land cover classification. *IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing, 12*(7), 2217–2226.
+- He, K., Zhang, X., Ren, S., & Sun, J. (2016). Deep residual learning for image recognition. In *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)*, 770–778.
+- Neumann, M., Pinto, A. S., Zhai, X., & Houlsby, N. (2019). In-domain representation learning for remote sensing. *arXiv*. https://doi.org/10.48550/arXiv.1911.06721
+- Stewart, A. J., Robinson, C., Corley, I. A., Ortiz, A., Lavista Ferres, J. M., & Banerjee, A. (2022). TorchGeo: Deep learning with geospatial data. In *Proceedings of the 30th International Conference on Advances in Geographic Information Systems (SIGSPATIAL '22)*.
+- Wang, Y., Braham, N. A. A., Xiong, Z., Liu, C., Albrecht, C. M., & Zhu, X. X. (2023). SSL4EO-S12: A large-scale multimodal, multitemporal dataset for self-supervised learning in Earth observation. *IEEE Geoscience and Remote Sensing Magazine, 11*(3), 98–106.
