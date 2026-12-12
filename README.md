@@ -261,7 +261,7 @@ RGB (strong baseline):
 python -m scripts.run_one rgb 10 1
 ```
 
-13-band (ImageNet-pretrained, default first-layer init `mean_rgb_rescaled`; other initializations are covered by the init ablation below):
+13-band (ImageNet-pretrained, default first-layer init `mean_rgb_rescaled`). The main comparison uses the `random_new` 13-band runs, which come from the init ablation below, not from `run_one`:
 ```bash
 python -m scripts.run_one all 10 1
 ```
