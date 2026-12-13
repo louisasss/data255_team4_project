@@ -16,6 +16,7 @@ FROZEN_CONFIGS = (
     [ExperimentConfig("rgb", b, s) for b in BUDGETS for s in SEEDS]
     + [ExperimentConfig("all", b, s, init_strategy="random_new") for b in BUDGETS for s in SEEDS]
     + [ExperimentConfig("all", b, s, pretrained="ssl4eo", preset="ssl4eo_div10k") for b in BUDGETS for s in SEEDS]
+    + [ExperimentConfig("rgb_nir", b, s, init_strategy="random_new") for b in BUDGETS for s in SEEDS]
 )
 
 OUT_DIR = Path("results/test")
