@@ -438,13 +438,12 @@ To use them, download the `.pt` files into `checkpoints/` at the repository root
 Runs were produced on different machines (see "Hardware and software"). Fixed seeds do not guarantee bit-identical results across devices (MPS, CUDA, CPU), so a reproduced accuracy may differ slightly from the reported one. **DECIDE WITH TEAM (TODO): We treat a reproduction as successful if it agrees within the seed-to-seed variation reported for that budget.**
 
 ### Cross-member reproduction check
-> TODO: a team member who did not write the component reproduces at least one reported evaluation result. Record the commands, configuration, reproduced result, and any discrepancies or fixes here.
+A team member who did not write a component reproduces at least one of its reported results and records the outcome here.
 
 | Result | Component author | Reproduced by | Command | Reported | Reproduced | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | Paired RGB vs 13-band comparison (validation accuracy, 9 pairs) | Sang Ah | Louisa | `PYTHONPATH=. python -m src.compare_results` | Committed files in `results/` (`rgb_vs_all_paired.csv`, `rgb_vs_all_summary.csv`, `rgb_vs_all_delta_summary.csv`, figure) | Identical; `git status` clean after rerun. Spot check, b10 seed 1: RGB 0.7946, 13-band 0.7954, matching the run CSVs | Reproduces the analysis from the saved run CSVs. It does not retrain models, so it does not depend on hardware |
-| - | - | - | - | - | - | - |
-
+| Band-group ablation, RGB+NIR runs (validation accuracy, 9 runs) | Samina | Louisa | `python -m src.ablation2_report --init random_new` | Committed `results/ablation2_summary_random_new.csv`, `results/ablation2_paired_gains_random_new.csv` and `results/figures/ablation2_band_groups_random_new.png` | Identical; `git status` clean after rerun. RGB+NIR mean validation accuracy 0.791 / 0.916 / 0.955 at 10 / 50 / 250 images per class | Reproduces the report from the saved run CSVs. It does not retrain models, so it does not depend on hardware |
 
 ## Attribution
 
