@@ -176,6 +176,9 @@ data255_team4_project/
 │   └── test/                                   # One test-result CSV per frozen model
 ├── checkpoints/                                # Best-validation weights, gitignored (see "Checkpoints")
 ├── docs/
+│   ├── 255_group4_project_progress_report.pdf
+│   ├── 255_group4_project_proposal.pdf
+│   └── 255_group4_project_report.pdf
 ├── requirements.txt
 ├── README.md
 └── .gitignore
@@ -395,7 +398,7 @@ The script tests the frozen models listed in `FROZEN_CONFIGS` for RGB, 13-band `
 - Each model is tested only once. It was made so that it skips the models that have a file in `results/test/` already.
 
 ## Results
-**TODO: main comparison table, ablation tables, link to report**
+
 All ResNet-18 results use 40 epochs and the best validation checkpoint. Values are mean ± standard deviation over seeds 1–3. Full per run results are in `results/runs/` (validation) and `results/test_final.csv` (test).
 
 ### Main comparison (test accuracy)
@@ -420,7 +423,15 @@ With ImageNet pretraining, 13 bands are slightly better than RGB at 50 and 250 i
 The three inits are within about 1.5 points at every budget. With 10 epochs (`results/ablation_init_summary_val_10ep.csv`), `mean_rgb_rescaled` was last at every budget and about 4 points behind at 10/class; training for 40 epochs removed that gap, so the earlier difference came from undertraining.
 
 ### Band-group ablation
-> TODO
+Validation accuracy (mean ± standard deviation over 3 seeds). The 4-band and 13-band models both use the `random_new` init. Commands are under "Running experiments".
+
+| Images/class | RGB | RGB+NIR | All 13 bands |
+| :--- | :--- | :--- | :--- |
+| 10 | 0.772 ± 0.020 | 0.791 ± 0.016 | 0.783 ± 0.021 |
+| 50 | 0.912 ± 0.005 | 0.916 ± 0.002 | 0.912 ± 0.007 |
+| 250 | 0.950 ± 0.001 | 0.955 ± 0.002 | 0.957 ± 0.002 |
+
+Adding NIR to RGB gave +1.8 points at 10 images per class (positive in all 3 seeds) and +0.4 points at 50 and 250. The other 9 bands added little on top of RGB+NIR (−0.7, −0.3 and +0.2 points).
 
 ## Reproducibility
 
@@ -440,7 +451,7 @@ The three inits are within about 1.5 points at every budget. With 10 epochs (`re
 ### Checkpoints
 Model weights are not committed as `checkpoints/` is listed in `.gitignore` because the files are large (about 45 MB each). The best-validation checkpoints for the reported models are shared in a Google Drive folder instead:
 
-**Checkpoint download:** [\[Google Drive link\]](https://drive.google.com/drive/folders/1zBE40Zof0wHn_ZjUf_g5OP2FZS0kv5Zf?usp=drive_link)
+**Checkpoint download:** [Checkpoint Google Drive link](https://drive.google.com/drive/folders/1zBE40Zof0wHn_ZjUf_g5OP2FZS0kv5Zf?usp=drive_link)
 
 | Drive folder | Contents | Trained by |
 | :--- | :--- | :--- |
@@ -451,14 +462,15 @@ Model weights are not committed as `checkpoints/` is listed in `.gitignore` beca
 To use them, download the `.pt` files into `checkpoints/` at the repository root without renaming them (the scripts look for `checkpoints/<run_id>.pt`). Then `python -m scripts.evaluate_test` can re-score them.
 
 ### Hardware caveat
-Runs were produced on different machines (see "Hardware and software"). Fixed seeds do not guarantee bit-identical results across devices (MPS, CUDA, CPU), so a reproduced accuracy may differ slightly from the reported one. **DECIDE WITH TEAM (TODO): We treat a reproduction as successful if it agrees within the seed-to-seed variation reported for that budget.**
+Runs were produced on different machines (see "Hardware and software"). Fixed seeds do not guarantee bit-identical results across devices (MPS, CUDA, CPU), so a reproduced accuracy may differ slightly from the reported one. We treat a reproduction as successful if it agrees within the seed-to-seed variation reported for that budget.
 
 ### Cross-member reproduction check
-> TODO: a team member who did not write the component reproduces at least one reported evaluation result. Record the commands, configuration, reproduced result, and any discrepancies or fixes here.
+A team member who did not write a component reproduces at least one of its reported results and records the outcome here.
 
 | Result | Component author | Reproduced by | Command | Reported | Reproduced | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | Paired RGB vs 13-band comparison (validation accuracy, 9 pairs) | Sang Ah | Louisa | `PYTHONPATH=. python -m src.compare_results` | Committed files in `results/` (`rgb_vs_all_paired.csv`, `rgb_vs_all_summary.csv`, `rgb_vs_all_delta_summary.csv`, figure) | Identical; `git status` clean after rerun. Spot check, b10 seed 1: RGB 0.7946, 13-band 0.7954, matching the run CSVs | Reproduces the analysis from the saved run CSVs. It does not retrain models, so it does not depend on hardware |
+| Band-group ablation, RGB+NIR runs (validation accuracy, 9 runs) | Samina | Louisa | `python -m src.ablation2_report --init random_new` | Committed `results/ablation2_summary_random_new.csv`, `results/ablation2_paired_gains_random_new.csv` and `results/figures/ablation2_band_groups_random_new.png` | Identical; `git status` clean after rerun. RGB+NIR mean validation accuracy 0.791 / 0.916 / 0.955 at 10 / 50 / 250 images per class | Reproduces the report from the saved run CSVs. It does not retrain models, so it does not depend on hardware |
 | RGB ResNet-18 validation accuracy across budgets (9 runs) | Louisa | Sang Ah | `PYTHONPATH=. python -m src.compare_results` | Saved RGB run CSVs in `results/runs/` | Matches the RGB mean ± SD in `results/rgb_vs_all_summary.csv`: 10/class 0.7724 ± 0.0201; 50/class 0.9116 ± 0.0051; 250/class 0.9505 ± 0.0009 | ImageNet-pretrained ResNet-18; validation split; budgets 10/50/250; seeds 1–3. Recomputed from supplied CSVs and there was no retraining or discrepancies |
 
 
@@ -470,15 +482,13 @@ Runs were produced on different machines (see "Hardware and software"). Fixed se
 
 ### Models and weights
 - **ImageNet-pretrained ResNet-18** from torchvision (He et al., 2016).
-- **SSL4EO-S12 pretrained ResNet-18** (Wang et al., 2023), loaded through TorchGeo.
-> TODO: confirm the license or terms for the SSL4EO-S12 weights in the TorchGeo documentation.
+- **SSL4EO-S12 pretrained ResNet-18** (Wang et al., 2023), loaded through TorchGeo (`ResNet18_Weights.SENTINEL2_ALL_MOCO`). The weights are distributed on Hugging Face (`torchgeo/resnet18_sentinel2_all_moco`) under CC BY 4.0, per the model card, and originate from https://github.com/zhu-xlab/SSL4EO-S12. TorchGeo's code is MIT-licensed.
 
 ### Libraries
 PyTorch and torchvision, TorchGeo (EuroSAT loader and SSL4EO weights), scikit-learn (Random Forest and Logistic Regression), pandas, NumPy, Matplotlib, PyYAML, rasterio. Versions are listed under "Hardware and software".
 
 ### Our own work
 Label-budget subset sampling and manifests, the first-layer adaptation strategies (`random_new`, `learned_1x1`, `mean_rgb_rescaled`), the training and evaluation runner, the experiment grid, the ablations, the paired-seed analysis, and all result analysis, figures, and documentation.
-> TODO: each member confirm whether any code was adapted from outside sources (tutorials, forums, other repositories). If so, cite it here and in the code.
 
 
 ## AI-assistance disclosure
@@ -497,8 +507,16 @@ We used AI tools for the purposes listed below. The team remains responsible for
 
 ## References
 
-- Helber, P., Bischke, B., Dengel, A., & Borth, D. (2019). EuroSAT: A novel dataset and deep learning benchmark for land use and land cover classification. *IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing, 12*(7), 2217–2226.
+- Breiman, L. (2001). Random forests. *Machine Learning, 45*(1), 5–32.
+- Deng, J., Dong, W., Socher, R., Li, L.-J., Li, K., & Fei-Fei, L. (2009). ImageNet: A large-scale hierarchical image database. In *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)*, 248–255.
+- Efron, B. (1979). Bootstrap methods: Another look at the jackknife. *The Annals of Statistics, 7*(1), 1–26.
+- EuroSAT multispectral dataset (EuroSAT-MS). Zenodo. https://zenodo.org/records/7711810. Contains modified Copernicus Sentinel-2 data.
 - He, K., Zhang, X., Ren, S., & Sun, J. (2016). Deep residual learning for image recognition. In *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)*, 770–778.
+- Helber, P., Bischke, B., Dengel, A., & Borth, D. (2019). EuroSAT: A novel dataset and deep learning benchmark for land use and land cover classification. *IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing, 12*(7), 2217–2226.
 - Neumann, M., Pinto, A. S., Zhai, X., & Houlsby, N. (2019). In-domain representation learning for remote sensing. *arXiv*. https://doi.org/10.48550/arXiv.1911.06721
+- Paszke, A., Gross, S., Massa, F., Lerer, A., Bradbury, J., Chanan, G., … Chintala, S. (2019). PyTorch: An imperative style, high-performance deep learning library. In *Advances in Neural Information Processing Systems 32*.
+- Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., … Duchesnay, É. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research, 12*, 2825–2830.
 - Stewart, A. J., Robinson, C., Corley, I. A., Ortiz, A., Lavista Ferres, J. M., & Banerjee, A. (2022). TorchGeo: Deep learning with geospatial data. In *Proceedings of the 30th International Conference on Advances in Geographic Information Systems (SIGSPATIAL '22)*.
+- TorchGeo Contributors. (n.d.). *torchgeo.datamodules.eurosat* (Version 0.8.0.dev0) [Source code documentation]. Retrieved November 29, 2026, from https://mytorchgeo.readthedocs.io/en/latest/_modules/torchgeo/datamodules/eurosat.html
+- TorchVision maintainers and contributors. (2016). *TorchVision: PyTorch's computer vision library* [Computer software]. https://github.com/pytorch/vision
 - Wang, Y., Braham, N. A. A., Xiong, Z., Liu, C., Albrecht, C. M., & Zhu, X. X. (2023). SSL4EO-S12: A large-scale multimodal, multitemporal dataset for self-supervised learning in Earth observation. *IEEE Geoscience and Remote Sensing Magazine, 11*(3), 98–106.
