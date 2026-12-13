@@ -103,7 +103,7 @@ Per-band normalization statistics are calculated using the training split only a
 | :--- | :--- | :--- | :--- | :--- |
 | RGB (strong baseline), SSL4EO diagnostic, timing and latency | Louisa | MacBook Pro (Mac16,8), Apple M4 Pro, 12 cores (8P + 4E), 24 GB, macOS 27.2.1 | MPS | Python 3.12.12, torch 2.15.0, torchvision 0.29.2, torchgeo 0.10.1, scikit-learn 1.9.1, numpy 2.5.5, pandas 3.1.1 |
 | 13-band runs (init ablation, main-comparison 13-band arm), learning-rate search, 13-band test evaluation | Natalie | Microsoft Windows 11 Home Computer, AMD Ryzen 5 7600X 6-Core Processor (6 cores, 12 processors), 16BG RAM | AMD Ryzen 5 7600X 6-Core Processor | Python 3.14.7, torch 2.15.0, torchvision 0.29.2+, torchgeo 0.10.1, scikit-learn 1.9.1, numpy 2.5.3, pandas 3.1.0 |
-| RGB+NIR ablation, Reference Baseline (RG, LogReg) | Samina | - | - | - |
+| RGB+NIR band-group ablation (9 runs), reference baseline (RF, LogReg) | Samina | MacBook Pro (Mac17,2), Apple M5, 10 cores (4P + 6E), 24 GB, macOS 26.2 | MPS (ResNet-18 runs), CPU (reference baseline) | Python 3.14.6, torch 2.15.0, torchvision 0.29.2, torchgeo 0.10.1, scikit-learn 1.9.1, numpy 2.5.5, pandas 3.1.1 |
 | Paired RGB vs. 13-band analysis and hypothesis summaries | Sang Ah | MacBook Air (Mac15,12), Apple M3, 8-core CPU, 16 GB, macOS 26.6.2 | CPU (analysis only) | Python 3.14.7, pandas 3.1.1, NumPy 2.5.5, Matplotlib 3.11.2 |
 
 
@@ -321,7 +321,23 @@ sh -c 'for b in 10 50 250; do for s in 1 2 3; do [ -f results/runs/all_ssl4eo_di
 ```
 
 **RGB+NIR band-group ablation** (RGB vs RGB+NIR vs all 13 bands):
-> TODO (Samina): add command and outputs once the RGB+NIR runs at 40 epochs are merged.
+Only the 9 RGB+NIR runs are trained here. The RGB and 13-band (`random_new`) runs are reused from the main comparison, since they use the same recipe, budgets, seeds and training images.
+```bash
+python -m scripts.run_ablation2 --one --init random_new   # optional: time one run (10/class, seed 1)
+python -m scripts.run_ablation2 --init random_new         # all 9 runs; runs with an existing results file are skipped
+python -m src.ablation2_report --init random_new          # summary table, paired per-seed gains and figure
+```
+Outputs: `results/runs/rgb_nir_random_new_b{10,50,250}_s{1,2,3}.csv`, `results/curves/rgb_nir_random_new_*.csv`, `results/ablation2_summary_random_new.csv`, `results/ablation2_paired_gains_random_new.csv` and `results/figures/ablation2_band_groups_random_new.png`. The 9 runs took 46.8 min in total on MPS (Apple M5).
+
+Validation accuracy (mean ± std over 3 seeds):
+
+| Images/class | RGB | RGB+NIR | All 13 bands |
+| :--- | :--- | :--- | :--- |
+| 10 | 0.772 ± 0.020 | 0.791 ± 0.016 | 0.783 ± 0.021 |
+| 50 | 0.912 ± 0.005 | 0.916 ± 0.002 | 0.912 ± 0.007 |
+| 250 | 0.950 ± 0.001 | 0.955 ± 0.002 | 0.957 ± 0.002 |
+
+Adding NIR to RGB gave +1.8 pp at 10/class (positive in all 3 seeds) and +0.4 pp at 50 and 250/class. The other 9 bands added little on top of RGB+NIR (−0.7, −0.3 and +0.2 pp).
 
 ### Other entry points
 
@@ -474,7 +490,7 @@ We used AI tools for the purposes listed below. The team remains responsible for
 | Louisa | Anthropic Claude Sonnet 5.5 | Guidance on git and run commands, review for PRs and results summaries, drafting PR descriptions, team chat messages, and README | `scripts/run_one.py` (optional preset argument), `README.md` (tree file comments, section organization and drafting, content requirements, reference citations), PR descriptions | Ran suggested commands myself and inspected results, tested config before full training, reviewed and edited all suggested text |
 | Sang Ah | OpenAI Codex (GPT-6 Luna) | Had guidance on git and branch, debugging help, and asking for clarification on PRs and requirements. | `src/compare_results.py`, `src/hypothesis_tests.py`, `tests/test_main_comparison.py`, `tests/test_hypothesis_tests.py`, generated comparison and hypothesis CSVs and figure in `results/` | Ran the comparison and hypothesis commands on the supplied run CSVs and confirmed 9 matched RGB/`random_new` pairs and checked summary values. Made sure to inspect the figures for data accuracy |
 | Natalie | Anthropic Claude Opus 5.5 | Help writing and debugging code, explaining errors and design choices, guidence on README sections for clarifying choices | `src/models.py` (13-band first-layer init strategies), `scripts/check_models.py`, `scripts/pick_training_config.py`, `src/ablation_init.py`, `src/ablation_init_plots.py`, `scripts/evaluate_test.py`, `README.md` (model, ablation, test-evaluation, results and checkpoint sections) | Ran `check_models` and all training and evaluation scripts for debugging help in order to help with decreasing run time for init runs, ensured code pulled from runner to use in scripts created work with previous versions of the draft test |
-| Samina | TODO | TODO | TODO | TODO |
+| Samina | Anthropic Claude (Opus 5.5) | Learning the concepts and tools (git, PRs, the training pipeline, paired comparisons); help writing and debugging code; drafting text (report sections, slides, PR descriptions, team messages). My own work: I ran all my experiments on my laptop (reference baseline: 54 runs; RGB+NIR: 9 runs at 10 epochs, then 9 reruns at 40 epochs after the team switched), checked every result, resolved the merge conflict on PR #10 and verified it with the check scripts, reviewed teammates' PRs, uploaded my checkpoints, and took part in the team's design decisions (band groups, 40 epochs, `random_new` init) | `src/metrics.py`, `src/baseline.py`, `src/plots.py`, `src/confusion.py`, `src/confusion_check.py`, `src/examples.py`, `src/error_gallery.py`, RGB+NIR support in `src/data.py` and `src/models.py`, `scripts/check_rgb_nir.py`, `scripts/run_ablation2.py`, `src/ablation2_report.py`, README (my sections), report sections (error analysis, Ablation 2), slides 6, 10 and 11 | Ran every script myself and checked outputs against the saved run CSVs; ran `check_rgb_nir` and a timed run before the full runs; checked figures and report numbers against the result CSVs; reviewed all suggested text and only reported numbers from my own runs |
 
 **Earlier use (project proposal):** AI was used to brainstorm project ideas and help find candidate datasets; the data sources were validated by the team, and the proposal was written by the team.
 
