@@ -66,7 +66,7 @@ Per-band normalization statistics are calculated using the training split only a
 ### Compared approaches
 1. **Reference baseline:** Random Forest and Logistic Regression using per-band statistics, run on RGB, RGB+NIR, and 13-band inputs at every budget and seed (`python -m src.baseline`, evaluated on validation only).
 2. **Strong baseline:** ImageNet-pretrained ResNet-18 using RGB inputs (B4, B3, B2).
-3. **Main investigation:** ImageNet-pretrained ResNet-18 with the first convolution expanded to accept all 13 Sentinel-2 bands. **TODO: init for main comparison `random_new` or `mean_rgb_rescaled` TBD by team**
+3. **Main investigation:** ImageNet-pretrained ResNet-18 with the first convolution expanded to accept all 13 Sentinel-2 bands, using the `random_new` first-layer init. Thepretrained RGB filters are copied into B4/B3/B2 while the other 10 bands start random. `random_new` was chosen with the rule agreed before the 40-epoch runs. It had the highest mean validation accuracy across budgets 10/50/250 with `random_new` scoring 0.884, `mean_rgb_rescaled` scoring 0.883, and `learned_1x1` scoring 0.880. The three inits were within about 1.5 points at every budget, so we note that this is a close tie. This is recorded in `configs/train_config.yaml`.
 4. **SSL4EO diagnostic comparison:** ResNet-18 pretrained on SSL4EO-S12 (13 bands), used to test whether small-budget differences come from the extra bands or from the ImageNet-initialized input layer.
 
 ### Controlled settings
@@ -76,12 +76,14 @@ Per-band normalization statistics are calculated using the training split only a
   - normalization statistics (training split only). **Exception:** The SSL4EO diagnostic uses the `ssl4eo_div10k` preset (band reordering to match the pretrained first layer, and reflectance scaled by 1/10,000 instead of per-band z-score). The preset was chosen over `ssl4eo_zscore` on validation accuracy at b10, seed 1.
   - RGB and 13-band models use the same selected images for each budget and seed
 - **Training recipe:** AdamW, lr 1e-4, weight decay 1e-4, batch size 64, up to 40 epochs, random horizontal and vertical flips (train only), all layers fine-tuned. Recipe selected once and reused for all compared approaches, without separate tuning.
+- **Training length:** all runs were first trained for 10 epochs. At 10 and 50 images per class every run peaked at its last epoch and validation accuracy was still rising. Therefore, we changed the `max_epochs` to 40 for every run before any test evaluation. The 10-epoch runs are kept in `results/runs_10ep/` for reference.
 - **Label budgets:** 10, 50, and 250 images per class  
 - **Random seeds:** 1, 2, 3 (controls subset selection and training initialization)
 
 ### Model selection and the test set
 - **Checkpoint:** Epoch with the best validation accuracy
 - **Learning rate:** Picked from 1e-4, 3e-4, and 1e-3 on validation accuracy (average of the RGB and 13-band models, full training data, seed 1; searched with 10-epoch runs)
+- **13-band first-layer init:** `random_new`, picked on validation accuracy (see "Compared approaches")
 - **Test set:** The test set is not used for any selection; it is used for final evaluation only
 
 ### Metrics
@@ -90,6 +92,9 @@ Per-band normalization statistics are calculated using the training split only a
 
 ### Additional studies
 - **First-layer initialization ablation:** three initializations (`random_new`, `learned_1x1`, `mean_rgb_rescaled`) for the 13-band model at budgets 10, 50, and 250, 3 seeds each.
+  - `random_new`: pretrained R/G/B filters copied into B4/B3/B2, the other 10 bands start with random weights.
+  - `mean_rgb_rescaled`: the other 10 bands start as the average RGB filter and all weights are scaled by 3/13. This makes the first layer's output have the same scale as with 3 inputs.
+  - `learned_1x1`: a 1×1 convolution maps 13 bands to 3 channels before the unchanged pretrained ResNet. It starts by passing B4/B3/B2 through so it's similar to how the RGB model orginially started.
 - **Band-group ablation:** RGB vs RGB+NIR vs all 13 bands at budgets 10, 50, and 250, 3 seeds each.
 - **Computational trade-offs:** parameter counts, training time, and inference latency. Training times come from different machines and are only comparable within one machine; latency was measured on a single machine (`results/timing_mps.csv`).
 
@@ -97,7 +102,7 @@ Per-band normalization statistics are calculated using the training split only a
 | Runs | Run by | Machine | Device | Software |
 | :--- | :--- | :--- | :--- | :--- |
 | RGB (strong baseline), SSL4EO diagnostic, timing and latency | Louisa | MacBook Pro (Mac16,8), Apple M4 Pro, 12 cores (8P + 4E), 24 GB, macOS 27.2.1 | MPS | Python 3.12.12, torch 2.15.0, torchvision 0.29.2, torchgeo 0.10.1, scikit-learn 1.9.1, numpy 2.5.5, pandas 3.1.1 |
-| 13-band runs (init ablation, main-comparison 13-band arm) | Natalie | - | - | - |
+| 13-band runs (init ablation, main-comparison 13-band arm), learning-rate search, 13-band test evaluation | Natalie | Microsoft Windows 11 Home Computer, AMD Ryzen 5 7600X 6-Core Processor (6 cores, 12 processors), 16BG RAM | AMD Ryzen 5 7600X 6-Core Processor | Python 3.14.7, torch 2.15.0, torchvision 0.29.2+, torchgeo 0.10.1, scikit-learn 1.9.1, numpy 2.5.3, pandas 3.1.0 |
 | RGB+NIR ablation | Samina | - | - | - |
 | Reference baseline (RF, LogReg) | Samina | - | - | - |
 
@@ -107,7 +112,7 @@ Per-band normalization statistics are calculated using the training split only a
 ```text
 data255_team4_project/
 ├── configs/
-│   └── train_config.yaml                       # Training recipe: ResNet-18, AdamW, lr 1e-4, batch size 64, `max_epochs` 40, checkpoint on best val accuracy
+│   └── train_config.yaml                       # Training recipe: ResNet-18, AdamW, lr 1e-4, batch size 64, `max_epochs` 40, checkpoint on best val accuracy, 13-band init `random_new`
 ├── src/
 │   ├── ablation_init_plots.py                  # Summary CSVs and accuracy-vs-budget figure for the init ablation
 │   ├── ablation_init.py                        # Runs the init-strategy ablation (3 inits x 3 budgets x 3 seeds)
@@ -131,6 +136,7 @@ data255_team4_project/
 │   ├── check_models.py                         # Builds the 13-band models for each init strategy as a sanity check
 │   ├── check_rgb_nir.py                        # Checks the RGB+NIR (4-band) option
 │   ├── check_ssl4eo_data.py                    # Checks the SSL4EO band reordering
+│   ├── evaluate_test.py                        # One-time held-out test evaluation of the frozen best-validation checkpoints
 │   ├── pick_training_config.py                 # Learning-rate selection (writes results/lr_search.csv)
 │   ├── plot_curves.py                          # Plots training and validation curves
 │   ├── run_one.py                              # Run one experiment: `bands budget seed [preset]`
@@ -159,13 +165,16 @@ data255_team4_project/
 │   ├── confusion_check_val.csv
 │   ├── lr_search.csv
 │   ├── schema.md
+│   ├── test_final.csv                          # All held-out test results in one table
 │   ├── timing_mps.csv
 │   ├── curves/
 │   ├── curves_10ep/
 │   ├── figures/
 │   ├── predictions/
 │   ├── runs/
-│   └── runs_10ep/
+│   ├── runs_10ep/
+│   └── test/                                   # One test-result CSV per frozen model
+├── checkpoints/                                # Best-validation weights, gitignored (see "Checkpoints")
 ├── docs/
 ├── requirements.txt
 ├── README.md
@@ -188,6 +197,8 @@ Create and activate a Python virtual environment:
 python3 -m venv .venv
 source .venv/bin/activate
 ```
+
+On Windows (PowerShell), activate it with `.venv\Scripts\activate`.
 
 Install dependencies:
 
@@ -237,6 +248,14 @@ Each dataset returns normalized image tensors and class labels.
 - **Multispectral image shape:** `(13, 64, 64)`
 - **Labels:** Integers from 0 to 9
 
+### Verify the Model Module
+
+```bash
+python -m scripts.check_models
+```
+
+Uses fake images, so it does not need the dataset. It checks that every model outputs 10 class scores and that the pretrained RGB filters are in B4/B3/B2 for each init strategy. It also ensures that `random_new` and `learned_1x1` start out having the same outputs as the RGB model.
+
 
 ## Running experiments
 
@@ -274,14 +293,16 @@ python -m scripts.run_one all 10 1 ssl4eo_div10k
 **Outputs:**
 - Metrics: `results/runs/<run_id>.csv` (column definitions in `results/schema.md`)
 - Per-epoch curves: `results/curves/<run_id>.csv`
-- Best-validation weights: `checkpoints/<run_id>.pt` (gitignored, not committed)
+- Best-validation weights: `checkpoints/<run_id>.pt` (gitignored, not committed; see "Checkpoints")
 
 ### Full grids
 
-**Init ablation** (3 initialization strategies × 3 budgets × 3 seeds = 27 runs, 13-band inputs; skips runs that already exist):
+**Init ablation** (3 initialization strategies × 3 budgets × 3 seeds = 27 runs, 13-band inputs; skips runs that already exist, so it can be stopped and restarted):
 ```bash
 python -m src.ablation_init
 ```
+Each run writes `results/runs/<run_id>.csv`, `results/curves/<run_id>.csv`, and `checkpoints/<run_id>.pt`. The `all_random_new_*` runs are also the 13-band arm of the main comparison.
+
 Summarize the runs into `results/ablation_init_val.csv`, `results/ablation_init_summary_val.csv`, and `results/figures/ablation_init_acc_vs_budget.png`:
 ```bash
 python -m src.ablation_init_plots
@@ -300,7 +321,7 @@ sh -c 'for b in 10 50 250; do for s in 1 2 3; do [ -f results/runs/all_ssl4eo_di
 ```
 
 **RGB+NIR band-group ablation** (RGB vs RGB+NIR vs all 13 bands):
-> TODO: add command and outputs once the RGB+NIR runs at 40 epochs are merged.
+> TODO (Samina): add command and outputs once the RGB+NIR runs at 40 epochs are merged.
 
 ### Other entry points
 
@@ -345,11 +366,45 @@ PYTHONPATH=. python -m src.hypothesis_tests
 `compare_results` also writes per-class recall (mean and standard deviation across seeds, per budget) to `results/per_class_recall_summary.csv`.
 
 **Held-out test evaluation** (run once, after the configuration is frozen):
-> TODO: add command and output location once the test-evaluation script exists.
 
+Place the best-validation checkpoints in `checkpoints/` (see "Checkpoints"), then run:
+
+```bash
+python -m scripts.evaluate_test
+```
+
+The script tests the frozen models listed in `FROZEN_CONFIGS` for RGB, 13-band `random_new`, and SSL4EO `ssl4eo_div10k`, each at budgets 10/50/250 and seeds 1–3. For each one, it rebuilds the model, loads `checkpoints/<run_id>.pt` (no training), and scores it on the test split.
+
+- Outputs: one CSV per model in `results/test/<run_id>.csv` (accuracy with a 95% bootstrap confidence interval, macro-F1, per-class recall), combined into `results/test_final.csv`.
+- Each model is tested only once. It was made so that it skips the models that have a file in `results/test/` already.
 
 ## Results
 **TODO: main comparison table, ablation tables, link to report**
+All ResNet-18 results use 40 epochs and the best validation checkpoint. Values are mean ± standard deviation over seeds 1–3. Full per run results are in `results/runs/` (validation) and `results/test_final.csv` (test).
+
+### Main comparison (test accuracy)
+
+| Model | 10 / class | 50 / class | 250 / class |
+| :--- | :--- | :--- | :--- |
+| RGB (ImageNet) | 0.781 ± 0.014 | 0.912 ± 0.005 | 0.948 ± 0.002 |
+| 13 bands, `random_new` (ImageNet) | 0.789 ± 0.017 | 0.917 ± 0.005 | 0.956 ± 0.002 |
+| Δn (13 bands − RGB, paired by seed) | +0.008 ± 0.019 | +0.005 ± 0.001 | +0.008 ± 0.004 |
+| SSL4EO-S12, 13 bands (diagnostic) | 0.900 ± 0.004 | 0.954 ± 0.006 | 0.970 ± 0.002 |
+
+With ImageNet pretraining, 13 bands are slightly better than RGB at 50 and 250 images per class. Δ10 is within run to run variation. Δn does not grow as n shrinks, so H1 is not supported. SSL4EO is much better at small budgets. In the pretraining, we found that the gain cannot be attributed to the extra bands alone.
+
+### First-layer initialization ablation (validation accuracy, 40 epochs)
+
+| Init | 10 / class | 50 / class | 250 / class |
+| :--- | :--- | :--- | :--- |
+| `random_new` | 0.783 ± 0.021 | 0.912 ± 0.007 | 0.957 ± 0.002 |
+| `mean_rgb_rescaled` | 0.787 ± 0.016 | 0.909 ± 0.001 | 0.954 ± 0.003 |
+| `learned_1x1` | 0.772 ± 0.020 | 0.912 ± 0.004 | 0.955 ± 0.001 |
+
+The three inits are within about 1.5 points at every budget. With 10 epochs (`results/ablation_init_summary_val_10ep.csv`), `mean_rgb_rescaled` was last at every budget and about 4 points behind at 10/class; training for 40 epochs removed that gap, so the earlier difference came from undertraining.
+
+### Band-group ablation
+> TODO
 
 ## Reproducibility
 
@@ -364,10 +419,20 @@ PYTHONPATH=. python -m src.hypothesis_tests
 - One metrics CSV per run in `results/runs/` and per-epoch curves in `results/curves/`; column definitions are in `results/schema.md`.
 - Summaries and figures are rebuilt from these CSVs (see "Running experiments").
 - `results/runs_10ep/` and `results/curves_10ep/` hold earlier 10-epoch runs that were superseded by the 40-epoch runs; they are kept for reference and are not used in the reported results.
-- Until the final evaluation, all reported metrics are on the validation set. The test set is evaluated once, after the configuration is frozen, and is never used for model selection.
+- Validation results are in `results/runs/`. The test set was evaluated once, after the configuration was frozen. It was never used for model selection. The test results are in `results/test/` and `results/test_final.csv`.
 
 ### Checkpoints
-Model weights are not committed (`checkpoints/` is gitignored). To reproduce a reported number, rerun the corresponding run with `scripts.run_one` and compare it with `results/runs/<run_id>.csv`.
+Model weights are not committed as `checkpoints/` is listed in `.gitignore` because the files are large (about 45 MB each). The best-validation checkpoints for the reported models are shared in a Google Drive folder instead:
+
+**Checkpoint download:** [\[Google Drive link\]](https://drive.google.com/drive/folders/1zBE40Zof0wHn_ZjUf_g5OP2FZS0kv5Zf?usp=drive_link)
+
+| Drive folder | Contents | Trained by |
+| :--- | :--- | :--- |
+| `checkpoints_40ep_13band_natalie` | 13-band init-ablation runs (`all_random_new_*`, `all_mean_rgb_rescaled_*`, `all_learned_1x1_*`), 40 epochs | Natalie |
+| `checkpoints_40ep_louisa` | RGB and SSL4EO runs (`rgb_*`, `all_ssl4eo_div10k_*`) | Louisa |
+| `checkpoints_40ep_rgbnir_samina` | RGB+NIR runs (`rgb_nir_random_new_*`) | Samina |
+
+To use them, download the `.pt` files into `checkpoints/` at the repository root without renaming them (the scripts look for `checkpoints/<run_id>.pt`). Then `python -m scripts.evaluate_test` can re-score them.
 
 ### Hardware caveat
 Runs were produced on different machines (see "Hardware and software"). Fixed seeds do not guarantee bit-identical results across devices (MPS, CUDA, CPU), so a reproduced accuracy may differ slightly from the reported one. **DECIDE WITH TEAM (TODO): We treat a reproduction as successful if it agrees within the seed-to-seed variation reported for that budget.**
@@ -377,7 +442,7 @@ Runs were produced on different machines (see "Hardware and software"). Fixed se
 
 | Result | Component author | Reproduced by | Command | Reported | Reproduced | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Paired RGB vs 13-band comparison (validation accuracy, 9 pairs) | Sang Ah | Louisa | `PYTHONPATH=. python -m src.compare_results` | Committed files in `results/` (`rgb_vs_all_paired.csv`, `rgb_vs_all_summary.csv`, `rgb_vs_all_delta_summary.csv`, figure) | Identical; `git status` clean after rerun. Spot check, b10 seed 1: RGB 0.7946, 13-band 0.7954, matching the run CSVs | Reproduces the analysis from the saved run CSVs; it does not retrain models, so it does not depend on hardware |
+| Paired RGB vs 13-band comparison (validation accuracy, 9 pairs) | Sang Ah | Louisa | `PYTHONPATH=. python -m src.compare_results` | Committed files in `results/` (`rgb_vs_all_paired.csv`, `rgb_vs_all_summary.csv`, `rgb_vs_all_delta_summary.csv`, figure) | Identical; `git status` clean after rerun. Spot check, b10 seed 1: RGB 0.7946, 13-band 0.7954, matching the run CSVs | Reproduces the analysis from the saved run CSVs. It does not retrain models, so it does not depend on hardware |
 | - | - | - | - | - | - | - |
 
 
@@ -408,7 +473,7 @@ We used AI tools for the purposes listed below. The team remains responsible for
 | :--- | :--- | :--- | :--- | :--- |
 | Louisa | Anthropic Claude Sonnet 5.5 | Guidance on git and run commands, review for PRs and results summaries, drafting PR descriptions, team chat messages, and README | `scripts/run_one.py` (optional preset argument), `README.md` (tree file comments, section organization and drafting, content requirements, reference citations), PR descriptions | Ran suggested commands myself and inspected results, tested config before full training, reviewed and edited all suggested text |
 | Sang Ah | TODO | TODO | TODO | TODO |
-| Natalie | TODO | TODO | TODO | TODO |
+| Natalie | Anthropic Claude Opus 5.5 | Help writing and debugging code, explaining errors and design choices, guidence on README sections for clarifying choices | `src/models.py` (13-band first-layer init strategies), `scripts/check_models.py`, `scripts/pick_training_config.py`, `src/ablation_init.py`, `src/ablation_init_plots.py`, `scripts/evaluate_test.py`, `README.md` (model, ablation, test-evaluation, results and checkpoint sections) | Ran `check_models` and all training and evaluation scripts, compared outputs with the training logs and saved CSVs, reviewed and edited all code and text before committing |
 | Samina | TODO | TODO | TODO | TODO |
 
 **Earlier use (project proposal):** AI was used to brainstorm project ideas and help find candidate datasets; the data sources were validated by the team, and the proposal was written by the team.
