@@ -104,7 +104,7 @@ Per-band normalization statistics are calculated using the training split only a
 | RGB (strong baseline), SSL4EO diagnostic, timing and latency | Louisa | MacBook Pro (Mac16,8), Apple M4 Pro, 12 cores (8P + 4E), 24 GB, macOS 27.2.1 | MPS | Python 3.12.12, torch 2.15.0, torchvision 0.29.2, torchgeo 0.10.1, scikit-learn 1.9.1, numpy 2.5.5, pandas 3.1.1 |
 | 13-band runs (init ablation, main-comparison 13-band arm), learning-rate search, 13-band test evaluation | Natalie | Microsoft Windows 11 Home Computer, AMD Ryzen 5 7600X 6-Core Processor (6 cores, 12 processors), 16BG RAM | AMD Ryzen 5 7600X 6-Core Processor | Python 3.14.7, torch 2.15.0, torchvision 0.29.2+, torchgeo 0.10.1, scikit-learn 1.9.1, numpy 2.5.3, pandas 3.1.0 |
 | RGB+NIR ablation | Samina | - | - | - |
-| Reference baseline (RF, LogReg) | Samina | - | - | - |
+| Reference baseline (RF, LogReg) | Sarah | - | - | - |
 
 
 ## Project Structure
@@ -473,7 +473,7 @@ We used AI tools for the purposes listed below. The team remains responsible for
 | :--- | :--- | :--- | :--- | :--- |
 | Louisa | Anthropic Claude Sonnet 5.5 | Guidance on git and run commands, review for PRs and results summaries, drafting PR descriptions, team chat messages, and README | `scripts/run_one.py` (optional preset argument), `README.md` (tree file comments, section organization and drafting, content requirements, reference citations), PR descriptions | Ran suggested commands myself and inspected results, tested config before full training, reviewed and edited all suggested text |
 | Sang Ah | TODO | TODO | TODO | TODO |
-| Natalie | Anthropic Claude Opus 5.5 | Help writing and debugging code, explaining errors and design choices, guidence on README sections for clarifying choices | `src/models.py` (13-band first-layer init strategies), `scripts/check_models.py`, `scripts/pick_training_config.py`, `src/ablation_init.py`, `src/ablation_init_plots.py`, `scripts/evaluate_test.py`, `README.md` (model, ablation, test-evaluation, results and checkpoint sections) | Ran `check_models` and all training and evaluation scripts, compared outputs with the training logs and saved CSVs, reviewed and edited all code and text before committing |
+| Natalie | Anthropic Claude Opus 5.5 | Help writing and debugging code, explaining errors and design choices, guidence on README sections for clarifying choices | `src/models.py` (13-band first-layer init strategies), `scripts/check_models.py`, `scripts/pick_training_config.py`, `src/ablation_init.py`, `src/ablation_init_plots.py`, `scripts/evaluate_test.py`, `README.md` (model, ablation, test-evaluation, results and checkpoint sections) | Ran `check_models` and all training and evaluation scripts for debugging help in order to help with decreasing run time for init runs, ensured code pulled from runner to use in scripts created work with previous versions of the draft test |
 | Samina | TODO | TODO | TODO | TODO |
 
 **Earlier use (project proposal):** AI was used to brainstorm project ideas and help find candidate datasets; the data sources were validated by the team, and the proposal was written by the team.
