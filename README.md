@@ -103,8 +103,8 @@ Per-band normalization statistics are calculated using the training split only a
 | :--- | :--- | :--- | :--- | :--- |
 | RGB (strong baseline), SSL4EO diagnostic, timing and latency | Louisa | MacBook Pro (Mac16,8), Apple M4 Pro, 12 cores (8P + 4E), 24 GB, macOS 27.2.1 | MPS | Python 3.12.12, torch 2.15.0, torchvision 0.29.2, torchgeo 0.10.1, scikit-learn 1.9.1, numpy 2.5.5, pandas 3.1.1 |
 | 13-band runs (init ablation, main-comparison 13-band arm), learning-rate search, 13-band test evaluation | Natalie | Microsoft Windows 11 Home Computer, AMD Ryzen 5 7600X 6-Core Processor (6 cores, 12 processors), 16BG RAM | AMD Ryzen 5 7600X 6-Core Processor | Python 3.14.7, torch 2.15.0, torchvision 0.29.2+, torchgeo 0.10.1, scikit-learn 1.9.1, numpy 2.5.3, pandas 3.1.0 |
-| RGB+NIR ablation | Samina | - | - | - |
-| Reference baseline (RF, LogReg) | Sarah | - | - | - |
+| RGB+NIR ablation, Reference Baseline (RG, LogReg) | Samina | - | - | - |
+| Paired RGB vs. 13-band analysis and hypothesis summaries | Sang Ah | MacBook Air (Mac15,12), Apple M3, 8-core CPU, 16 GB, macOS 26.6.2 | CPU (analysis only) | Python 3.14.7, pandas 3.1.1, NumPy 2.5.5, Matplotlib 3.11.2 |
 
 
 ## Project Structure
@@ -443,7 +443,7 @@ Runs were produced on different machines (see "Hardware and software"). Fixed se
 | Result | Component author | Reproduced by | Command | Reported | Reproduced | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | Paired RGB vs 13-band comparison (validation accuracy, 9 pairs) | Sang Ah | Louisa | `PYTHONPATH=. python -m src.compare_results` | Committed files in `results/` (`rgb_vs_all_paired.csv`, `rgb_vs_all_summary.csv`, `rgb_vs_all_delta_summary.csv`, figure) | Identical; `git status` clean after rerun. Spot check, b10 seed 1: RGB 0.7946, 13-band 0.7954, matching the run CSVs | Reproduces the analysis from the saved run CSVs. It does not retrain models, so it does not depend on hardware |
-| - | - | - | - | - | - | - |
+| RGB ResNet-18 validation accuracy across budgets (9 runs) | Louisa | Sang Ah | `PYTHONPATH=. python -m src.compare_results` | Saved RGB run CSVs in `results/runs/` | Matches the RGB mean ± SD in `results/rgb_vs_all_summary.csv`: 10/class 0.7724 ± 0.0201; 50/class 0.9116 ± 0.0051; 250/class 0.9505 ± 0.0009 | ImageNet-pretrained ResNet-18; validation split; budgets 10/50/250; seeds 1–3. Recomputed from supplied CSVs and there was no retraining or discrepancies |
 
 
 ## Attribution
@@ -472,7 +472,7 @@ We used AI tools for the purposes listed below. The team remains responsible for
 | Team member | Tool | Purpose | Affected components | How the output was checked |
 | :--- | :--- | :--- | :--- | :--- |
 | Louisa | Anthropic Claude Sonnet 5.5 | Guidance on git and run commands, review for PRs and results summaries, drafting PR descriptions, team chat messages, and README | `scripts/run_one.py` (optional preset argument), `README.md` (tree file comments, section organization and drafting, content requirements, reference citations), PR descriptions | Ran suggested commands myself and inspected results, tested config before full training, reviewed and edited all suggested text |
-| Sang Ah | TODO | TODO | TODO | TODO |
+| Sang Ah | OpenAI Codex (GPT-6 Luna) | Had guidance on git and branch, debugging help, and asking for clarification on PRs and requirements. | `src/compare_results.py`, `src/hypothesis_tests.py`, `tests/test_main_comparison.py`, `tests/test_hypothesis_tests.py`, generated comparison and hypothesis CSVs and figure in `results/` | Ran the comparison and hypothesis commands on the supplied run CSVs and confirmed 9 matched RGB/`random_new` pairs and checked summary values. Made sure to inspect the figures for data accuracy |
 | Natalie | Anthropic Claude Opus 5.5 | Help writing and debugging code, explaining errors and design choices, guidence on README sections for clarifying choices | `src/models.py` (13-band first-layer init strategies), `scripts/check_models.py`, `scripts/pick_training_config.py`, `src/ablation_init.py`, `src/ablation_init_plots.py`, `scripts/evaluate_test.py`, `README.md` (model, ablation, test-evaluation, results and checkpoint sections) | Ran `check_models` and all training and evaluation scripts for debugging help in order to help with decreasing run time for init runs, ensured code pulled from runner to use in scripts created work with previous versions of the draft test |
 | Samina | TODO | TODO | TODO | TODO |
 
