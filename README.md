@@ -177,6 +177,7 @@ data255_team4_project/
 ├── checkpoints/                                # Best-validation weights, gitignored (see "Checkpoints")
 ├── docs/
 │   ├── 255_group4_project_proposal.pdf
+│   ├── 255_group4_project_progress_report.pdf
 │   └── 255_group4_project_report.pdf
 ├── requirements.txt
 ├── README.md
