@@ -7,7 +7,8 @@ batch_size: 64
 max_epochs: 40
 augmentation: random horizontal and vertical flips (train only)
 checkpoint_rule: epoch with the best validation accuracy
-init_strategy_for_13_bands: mean_rgb_rescaled
+init_strategy_for_13_bands: random_new
+init_selected_by: best average validation accuracy across budgets 10/50/250 (40 epochs, seeds 1-3), the three inits were within about 1.5 points, which is basically tied
 lr: 0.0001
 selected_by: best average validation accuracy of rgb and 13-band models, full training
   data, seed 1
