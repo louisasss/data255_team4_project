@@ -103,8 +103,8 @@ Per-band normalization statistics are calculated using the training split only a
 | :--- | :--- | :--- | :--- | :--- |
 | RGB (strong baseline), SSL4EO diagnostic, timing and latency | Louisa | MacBook Pro (Mac16,8), Apple M4 Pro, 12 cores (8P + 4E), 24 GB, macOS 27.2.1 | MPS | Python 3.12.12, torch 2.15.0, torchvision 0.29.2, torchgeo 0.10.1, scikit-learn 1.9.1, numpy 2.5.5, pandas 3.1.1 |
 | 13-band runs (init ablation, main-comparison 13-band arm), learning-rate search, 13-band test evaluation | Natalie | Microsoft Windows 11 Home Computer, AMD Ryzen 5 7600X 6-Core Processor (6 cores, 12 processors), 16BG RAM | AMD Ryzen 5 7600X 6-Core Processor | Python 3.14.7, torch 2.15.0, torchvision 0.29.2+, torchgeo 0.10.1, scikit-learn 1.9.1, numpy 2.5.3, pandas 3.1.0 |
-| RGB+NIR ablation | Samina | - | - | - |
-| Reference baseline (RF, LogReg) | Sarah | - | - | - |
+| RGB+NIR ablation, Reference Baseline (RG, LogReg) | Samina | - | - | - |
+| Paired RGB vs. 13-band analysis and hypothesis summaries | Sang Ah | MacBook Air (Mac15,12), Apple M3, 8-core CPU, 16 GB, macOS 26.6.2 | CPU (analysis only) | Python 3.14.7, pandas 3.1.1, NumPy 2.5.5, Matplotlib 3.11.2 |
 
 
 ## Project Structure
